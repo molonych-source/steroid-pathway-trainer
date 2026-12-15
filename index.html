@@ -47,6 +47,8 @@ button:active{transform:scale(.97)}
 button.primary{background:var(--accent);color:#06121c;border-color:var(--accent);font-weight:700}
 :root[data-theme="light"] button.primary{color:#fff}
 button.ghost{background:transparent;color:var(--muted);font-size:13px}
+a.helpLink{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px}
+a.helpLink:hover{border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .lvl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;display:block;width:100%;position:relative;overflow:hidden}
 .lvl:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -69,6 +71,12 @@ button.ghost{background:transparent;color:var(--muted);font-size:13px}
 .fb{min-height:22px;font-size:14px;margin-top:10px;font-weight:600}
 .fb.good{color:var(--good)} .fb.bad{color:var(--bad)} .fb.warn{color:var(--warn)}
 #ans{width:min(380px,100%)}
+.studyChoice{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;margin:10px 0 8px}
+.studyOpt{flex:1 1 250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.studyOptT{font-weight:700;font-size:15px}
+.studyOr{align-self:center;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.studyCodeIn{display:inline-flex;align-items:center;gap:6px}
+.studyIn{width:5.2em;text-align:center;font:600 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
 .note{background:var(--chip);border-left:3px solid var(--warn);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -137,12 +145,12 @@ footer{margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.5;opaci
 <header>
   <div><h1>Steroid <em>Pathway</em> Trainer</h1><div class="sub">Rebuild adrenal steroidogenesis from memory, then break it one enzyme at a time.</div></div>
   <div class="stats" id="stats"></div>
-  <div class="bar"><span id="acct" class="bar"></span><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
+  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
 </header>
 <div id="authbox"></div>
 <div id="note"></div>
 <div id="view"></div>
-<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a></footer>
+<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a></footer>
 </div>
 <script>
 'use strict';
@@ -514,14 +522,23 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
       this.useStore(o); S=Object.assign(mergeState(S,r.progress),prefsOf(S)); saveLocal();
       this.on=true; this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); renderAcct(); this.sync(); }
     catch(e){ this.busy=false; say('Could not reach the study server. Check your connection and try again.'); } },
-  joinForm(){return `<input id="studyIn" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:9.5em"> <button id="btnStudyJoin">Use this code</button>`;},
-  box(){ if(this.ask) return `<div class="note" id="studyBox"><b>Research study</b> · New here? <button class="primary" id="btnStudyNew">Get my study code</button>`+
-      `<div style="margin-top:8px">Already have a code from another device or browser? ${this.joinForm()}</div><div class="sub" id="studyMsg">${esc(this.msg)}</div>`+
-      `<div class="sub">No account, name or email is needed. The code is the only key to your study record.</div></div>`;
+  // The code is typed into two boxes of four, as it is printed: XXXX - XXXX.
+  joinForm(label){const box=id=>`<input class="studyIn" id="${id}" maxlength="4" size="4" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="${id==='studyInA'?'First':'Last'} four characters of your study code">`;
+    return `<span class="studyCodeIn">${box('studyInA')}<span aria-hidden="true">–</span>${box('studyInB')}</span> <button id="btnStudyJoin">${label}</button>`;},
+  typed(){return (($('studyInA')||{}).value||'')+(($('studyInB')||{}).value||'');},
+  // Typing: capitals only, jump to the second box after four characters, and a pasted whole code fills both boxes.
+  onInput(el){const a=$('studyInA'), b=$('studyInB'); if(!a||!b) return; const v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(el===a&&v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); b.focus(); return; }
+    el.value=v.slice(0,4); if(el===a&&v.length===4) b.focus(); },
+  box(){ if(this.ask) return `<div class="note" id="studyBox"><b>Research study</b><div class="studyChoice">`+
+      `<div class="studyOpt" id="studyOptNew"><div class="studyOptT">I am new to the study</div><div class="sub">Start here the first time. You get a new code and a blank record.</div><button class="primary" id="btnStudyNew">Get a new study code</button></div>`+
+      `<div class="studyOr" aria-hidden="true">or</div>`+
+      `<div class="studyOpt" id="studyOptBack"><div class="studyOptT">I already have a study code</div><div class="sub">Enter it to pick up where you left off, on any device.</div>${this.joinForm('Continue with my code')}<div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div></div>`+
+      `</div><div class="sub">No account, name or email is needed. The code is the only key to your study record.</div></div>`;
     const o=this.on?this.read():null; if(!o) return '';
     return `<div class="note" id="studyBox"><b>Research study</b> · code <b id="studyCode">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
       `<div class="sub"><b>Take a picture of this code with your phone now.</b> It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
-      (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm()} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg">${esc(this.msg)}</div>`
+      (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm('Use this code')} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div>`
                 :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">Leave the study on this browser</button></div>`)+`</div>`;},
   // Called once the whole script has loaded (the server address is defined further down).
   start(){ try{ const o=this.read(), want=new URLSearchParams(location.search).has('study'); this.on=!!o; this.ask=!o&&want; if(o) this.useStore(o); }catch(e){}
@@ -899,7 +916,14 @@ async function authDo(kind){const c=Cloud.client, email=(($('auEmail')||{}).valu
     else if(kind==='newpw'){ if(pw.length<8) return msg('Use at least 8 characters.','bad'); r=await c.auth.updateUser({password:pw}); if(r.error) return msg(r.error.message,'bad'); Cloud.recovery=false; closeAuth(); }
   }catch(e){msg('Could not reach the sign-in service. You can keep playing as a guest.','bad');}}
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&Cloud.uid) Cloud.flush(); });
-document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&ev.target.id==='studyIn'){ev.preventDefault(); Study.join(ev.target.value);} });
+document.addEventListener('keydown',ev=>{ const t=ev.target; if(!t.classList||!t.classList.contains('studyIn')) return;
+  if(ev.key==='Enter'){ev.preventDefault(); Study.join(Study.typed());}
+  else if(ev.key==='Backspace'&&t.id==='studyInB'&&!t.value){ const a=$('studyInA'); if(a){ev.preventDefault(); a.focus();} } });
+document.addEventListener('input',ev=>{ const t=ev.target; if(t.classList&&t.classList.contains('studyIn')) Study.onInput(t); });
+// The boxes hold four characters each, so the browser would cut a pasted code short: take the paste ourselves and spread it over both.
+document.addEventListener('paste',ev=>{ const t=ev.target, a=$('studyInA'), b=$('studyInB'); if(!t.classList||!t.classList.contains('studyIn')||!a||!b) return;
+  const v=((ev.clipboardData||window.clipboardData).getData('text')||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(!v) return; ev.preventDefault();
+  if(t===a||v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); (v.length>4?b:a).focus(); } else b.value=v.slice(0,4); });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&(ev.target.id==='auEmail'||ev.target.id==='auPass')){ev.preventDefault(); authDo(Cloud.recovery?'newpw':'in');} });
 
 /* ================= EVENTS ================= */
@@ -919,8 +943,8 @@ document.addEventListener('click',ev=>{
     const t=`Code ${o.code}, ${Math.floor(Study.secs(o)/60)} active minutes, ${Study.activeDays(o)} active days`;
     Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{b.textContent='Copied';},()=>{b.textContent='Copy failed: select the code above';}); return; }
   if(q('#btnStudyNew')){ Study.enroll(); home(); renderAcct(); Study.sync(); return; }
-  if(q('#btnStudyJoin')){ Study.join(($('studyIn')||{}).value); return; }
-  if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyIn'); if(f) f.focus(); return; }
+  if(q('#btnStudyJoin')){ Study.join(Study.typed()); return; }
+  if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyInA'); if(f) f.focus(); return; }
   if(q('#btnStudyLeave')){ if(confirm('Leave the study on this browser? Your study record stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
   if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
