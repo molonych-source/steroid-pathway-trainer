@@ -169,6 +169,10 @@ circle.fxdot{fill:#fff;stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 
 .fxconf{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;z-index:50;pointer-events:none;animation:fxfall 1.4s cubic-bezier(.25,.6,.5,1) both}
 @keyframes fxfall{0%{transform:translate(0,0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate(var(--x),100vh) rotate(var(--r));opacity:0}}
 .fxtoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:12px;background:var(--panel);color:var(--ink);border:2px solid var(--good);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;animation:fxpop .4s cubic-bezier(.2,1.5,.4,1)}
+.fxpts{font-size:12.5px;font-weight:750;color:var(--ink);padding:3px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+.fxpts.big{font-size:15px;padding:4px 12px}
+.fxfloat{position:absolute;top:0;font-weight:800;font-size:14px;color:var(--good);pointer-events:none;animation:fxrise .75s ease-out forwards}
+@keyframes fxrise{0%{transform:translateY(4px);opacity:0}20%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fxresult .stars b,.fxpb,.fxtoast{animation:none}}
 @media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect,.fxchip.bump,.fxcascade .node rect{animation:none}}
 @media (prefers-reduced-motion:reduce){.node.swell rect,.node.pop rect,.elab.pop rect,.node.miss rect,.elab.miss rect,.node.lit{animation:none}}
@@ -472,18 +476,20 @@ function validKey(k){const m=/^([nedqlk]):([A-Za-z0-9]+)$/.exec(k); if(!m) retur
   return (m[1]==='n'||m[1]==='k')?!!N[id]:m[1]==='e'?!!E[id]:m[1]==='d'?DIS.some(x=>x.id===id):m[1]==='q'?CARDS.some(x=>x.id===id):!!ENZ[id];}
 const nat=(v,max)=>{v=Math.floor(Number(v)); return Number.isFinite(v)&&v>=0?Math.min(v,max):0;};
 // Everything read from storage or the server passes through here: unknown keys are dropped and values are forced to bounded whole numbers.
-function cleanState(raw){const o={items:{},best:{},days:{},resetAt:0}; if(!raw||typeof raw!=='object') return o;
+function cleanState(raw){const o={items:{},best:{},pts:{},days:{},resetAt:0}; if(!raw||typeof raw!=='object') return o;
   const it=raw.items; if(it&&typeof it==='object') Object.keys(it).forEach(k=>{const v=it[k]; if(validKey(k)&&v&&typeof v==='object') o.items[k]={seen:nat(v.seen,1e6),miss:nat(v.miss,1e6),streak:nat(v.streak,1e6),d:nat(v.d,1e5),ld:nat(v.ld,1e6)};});
   const b=raw.best; if(b&&typeof b==='object') Object.keys(b).forEach(k=>{if(BEST_IDS.has(k)) o.best[k]=nat(b[k],100);});
+  const pt=raw.pts; if(pt&&typeof pt==='object') Object.keys(pt).forEach(k=>{if(BEST_IDS.has(k)) o.pts[k]=nat(pt[k],1e7);});
   const d=raw.days; if(d&&typeof d==='object') Object.keys(d).forEach(k=>{if(/^\d{4}-\d{2}-\d{2}$/.test(k)) o.days[k]=nat(d[k],1e6);});
   o.resetAt=nat(raw.resetAt,1e15); return o;}
 const pickRec=(a,b)=>!a?b:!b?a:(a.seen!==b.seen?(a.seen>b.seen?a:b):a.miss!==b.miss?(a.miss>b.miss?a:b):(a.streak>=b.streak?a:b));
 // Merge two progress records. Idempotent and order-independent, so syncing twice or from two devices never inflates anything.
 // A reset stamps resetAt; the side with the older stamp is discarded, so a reset is not undone by another device.
-function mergeState(a,b){a=cleanState(a); b=cleanState(b); const r=Math.max(a.resetAt,b.resetAt), o={items:{},best:{},days:{},resetAt:r};
+function mergeState(a,b){a=cleanState(a); b=cleanState(b); const r=Math.max(a.resetAt,b.resetAt), o={items:{},best:{},pts:{},days:{},resetAt:r};
   [a,b].filter(x=>x.resetAt===r).forEach(x=>{
     Object.keys(x.items).forEach(k=>{const p=o.items[k], q=x.items[k]; o.items[k]=Object.assign({},pickRec(p,q)); if(p){o.items[k].d=Math.max(p.d,q.d); o.items[k].ld=Math.max(p.ld,q.ld);}});
     Object.keys(x.best).forEach(k=>{o.best[k]=Math.max(o.best[k]||0,x.best[k]);});
+    Object.keys(x.pts).forEach(k=>{o.pts[k]=Math.max(o.pts[k]||0,x.pts[k]);});
     Object.keys(x.days).forEach(k=>{o.days[k]=Math.max(o.days[k]||0,x.days[k]);});});
   return o;}
 const hasProgress=st=>Object.keys(st.items||{}).length>0||Object.keys(st.best||{}).length>0;
@@ -627,6 +633,11 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   btn(){ const b=$('btnSound'); if(!b) return; b.textContent=this.on?'🔊 Sound on':'🔇 Sound off'; b.setAttribute('aria-pressed',this.on?'true':'false'); },
   toggle(){ this.on=!this.on; try{localStorage.setItem(this.key,this.on?'1':'0');}catch(e){} this.btn(); if(this.on) this.bell(0); },
   reset(){ this.streak=0; },
+  /* ---- points: base per answer times a streak multiplier. Fun layer only; first-try % and stars stay the learning measure. ---- */
+  mult(st){ return st>=10?3:st>=5?2:st>=3?1.5:1; },
+  base(k){ if(!G) return 0; if(G.mode==='block') return 300; if(G.mode==='build') return G.tries&&G.tries[k]?40:100; if(G.mode==='name') return G.tries?40:100; return 100; },
+  float(txt){ if(RM) return; const fb=$('fb'); if(!fb) return; const el=document.createElement('span'); el.className='fxfloat'; el.textContent=txt;
+    const rg=document.createRange(); rg.selectNodeContents(fb); el.style.left=Math.min(fb.clientWidth-60,rg.getBoundingClientRect().width+30)+'px'; fb.appendChild(el); setTimeout(()=>el.remove(),800); },
   /* ---- sound (Web Audio synth, no files) ---- */
   audio(){ if(this.ctx) return this.ctx; const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
     try{ const c=new A(), out=c.createGain(), d=c.createDelay(0.5), fb=c.createGain(), wet=c.createGain();
@@ -678,18 +689,23 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
       requestAnimationFrame(step); }); },
   bestId(){ if(!G) return null; if(G.mode==='build') return G.lv&&G.lv.id!=='weak'?G.lv.id:null; return /^(block|name|sort)$/.test(G.mode)?G.mode:null; },
   // "Your best" beside the progress counter, captured once when the level starts so the finish screen can compare.
-  bestTag(){ const id=this.bestId(); if(!id) return; if(G.prevBest===undefined) G.prevBest=id in S.best?S.best[id]:null;
+  bestTag(){ const id=this.bestId(); if(!id) return; if(G.prevBest===undefined){ G.prevBest=id in S.best?S.best[id]:null; G.prevPts=S.pts&&id in S.pts?S.pts[id]:null; }
     if($('fxBest')||$('result')||G.prevBest==null) return; const bar=document.querySelector('#view .panel .bar'), sp=bar&&bar.querySelector('.sp'); if(!sp) return;
     const s=document.createElement('span'); s.id='fxBest'; s.className='fxbest'; s.innerHTML=`Your best: ${G.prevBest}% <span class="stars">${starStr(starsOf(G.prevBest))}</span>`; sp.after(s); },
   chip(){ this.bestTag(); const old=$('fxStreak'); if(old) old.remove();
-    if(this.streak<3||!G||!/^(build|block|name|sort)$/.test(G.mode)||$('result')) return;
+    const oldP=$('fxPts'); if(oldP) oldP.remove();
+    if(!G||!/^(build|block|name|sort)$/.test(G.mode)||$('result')) return;
     const bar=document.querySelector('#view .panel .bar'), sp=bar&&bar.querySelector('.sp'); if(!sp) return;
+    if(G.pts){ const pe=document.createElement('span'); pe.id='fxPts'; pe.className='fxpts'; pe.textContent=G.pts.toLocaleString()+' pts'; sp.after(pe); }
+    if(this.streak<3) return;
     const s=document.createElement('span'); s.id='fxStreak'; s.className='fxchip'+(this.streak>=10?' hot':this.streak>=5?' warm':'');
-    s.textContent=(this.streak>=5?'🔥 ':'')+'×'+this.streak+' in a row'; if(!RM&&performance.now()-(this.bumpAt||0)<80) s.classList.add('bump'); s.setAttribute('aria-label',this.streak+' correct in a row'); sp.after(s); },
+    s.textContent=(this.streak>=5?'🔥 ':'')+'×'+this.streak+' in a row · '+this.mult(this.streak)+'× points'; if(!RM&&performance.now()-(this.bumpAt||0)<80) s.classList.add('bump'); s.setAttribute('aria-label',this.streak+' correct in a row'); sp.after(s); },
   // ok: true = correct, false = miss. k: map key ('n:id' or 'e:id') of the tile just answered, in Build only.
   // Call right after the render that shows the result.
-  hit(ok,k){ if(ok) this.checkMapDone(); const step=this.streak; this.streak=ok?this.streak+1:0; if(ok) this.bell(step); else this.tok();
+  hit(ok,k){ if(ok) this.checkMapDone(); const step=this.streak; this.streak=ok?this.streak+1:0;
+    let gain=0; if(ok&&G){ gain=Math.round(this.base(k)*this.mult(this.streak)); G.pts=(G.pts||0)+gain; } if(ok) this.bell(step); else this.tok();
     if(ok) this.bumpAt=performance.now(); this.chip();
+    if(gain) this.float('+'+gain);
     if(RM) return; const fb=$('fb'); if(fb){fb.classList.remove('fxok','fxno'); void fb.offsetWidth; fb.classList.add(ok?'fxok':'fxno');}
     if(ok&&k) this.pulse(k); else if(ok&&fb){ const rg=document.createRange(); rg.selectNodeContents(fb); this.sparks(fb,Math.min(fb.clientWidth-10,rg.getBoundingClientRect().width+14),fb.offsetHeight/2,false); } },
   // Level finished: chord, and on a map the tiles light up in order from cholesterol outward (click the map to skip).
@@ -700,7 +716,10 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
       box.innerHTML=`<span class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<b class="${i<n?'':'off'}" style="animation-delay:${i*130}ms">★</b>`).join('')}</span>`
         +(pb?`<span class="fxpb" id="fxPB">New personal best! ${pct}% (was ${prev}%)</span>`:first?`<span class="fxbest">First score recorded: ${pct}%</span>`:`<span class="fxbest">Your best: ${Math.max(prev,pct)}%</span>`)
         +`<span class="fxbest">★ ${STAR_CUT[0]}% · ★★ ${STAR_CUT[1]}% · ★★★ ${STAR_CUT[2]}% first-try</span>`;
+      const pts=G.pts||0, hs=G.prevPts!=null&&pts>G.prevPts; S.pts=S.pts||{}; if(!(id in S.pts)||pts>S.pts[id]){ S.pts[id]=pts; save(); }
+      box.querySelector('.stars').insertAdjacentHTML('afterend',`<span class="fxpts big">${pts.toLocaleString()} points</span>`+(hs?`<span class="fxpb">New high score! (was ${G.prevPts.toLocaleString()})</span>`:G.prevPts!=null?`<span class="fxbest">High score: ${Math.max(pts,G.prevPts).toLocaleString()}</span>`:''));
       res.after(box);
+      if(hs&&!pb){ if(G.mode==='build') this.yay(); else this.fanfare(); return; }
       if(pb){ if(G&&G.mode==='build') this.yay(); else this.fanfare(); const b=$('fxPB'); if(b) setTimeout(()=>this.sparks(b,b.offsetWidth/2,b.offsetHeight/2,false),350); return; } }
     if(G&&G.mode==='build'&&m) this.yay(); else this.chord(); },
   // Personal best: the level chord followed by a higher octave answer, about 1 s.
@@ -830,7 +849,7 @@ function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.k
 function home(){
   G=null; renderHeader();
   const weak=Object.keys(S.items).filter(isWeak);
-  const best=id=>id in S.best?`<i>Best ${S.best[id]}% <span class="stars" aria-label="${starsOf(S.best[id])} of 3 stars">${starStr(starsOf(S.best[id]))}</span></i>`:'<i>Not played</i>';
+  const best=id=>id in S.best?`<i>Best ${S.best[id]}% <span class="stars" aria-label="${starsOf(S.best[id])} of 3 stars">${starStr(starsOf(S.best[id]))}</span>${S.pts&&S.pts[id]?' · '+S.pts[id].toLocaleString()+' pts':''}</i>`:'<i>Not played</i>';
   const pct=id=>id in S.best?S.best[id]:null;
   const modeCard=(m,t,d)=>`<button class="lvl" data-mode="${m}"><div class="top">${ring(pct(m))}</div><b>${t}</b><span>${d}</span>${best(m)}</button>`;
   $('view').innerHTML=`
@@ -1132,7 +1151,7 @@ document.addEventListener('click',ev=>{
   if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyInA'); if(f) f.focus(); return; }
   if(q('#btnStudyLeave')){ if(confirm('Leave the study on this browser? Your study record stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
-  if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
+  if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},pts:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
   const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort,mastery:startMastery})[md.dataset.mode]();
   if(q('#btnSound')) return FX.toggle();
