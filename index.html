@@ -166,7 +166,10 @@ circle.fxdot{fill:#fff;stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 
 .fxresult .stars b.off{color:var(--line)}
 @keyframes fxstar{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
 .fxpb{position:relative;font-weight:800;color:var(--good);padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--good) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--good) 45%,var(--panel));animation:fxpop .4s cubic-bezier(.2,1.5,.4,1) .35s both}
-@media (prefers-reduced-motion:reduce){.fxresult .stars b,.fxpb{animation:none}}
+.fxconf{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;z-index:50;pointer-events:none;animation:fxfall 1.4s cubic-bezier(.25,.6,.5,1) both}
+@keyframes fxfall{0%{transform:translate(0,0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate(var(--x),100vh) rotate(var(--r));opacity:0}}
+.fxtoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:12px;background:var(--panel);color:var(--ink);border:2px solid var(--good);box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:15px;animation:fxpop .4s cubic-bezier(.2,1.5,.4,1)}
+@media (prefers-reduced-motion:reduce){.fxresult .stars b,.fxpb,.fxtoast{animation:none}}
 @media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect,.fxchip.bump,.fxcascade .node rect{animation:none}}
 @media (prefers-reduced-motion:reduce){.node.swell rect,.node.pop rect,.elab.pop rect,.node.miss rect,.elab.miss rect,.node.lit{animation:none}}
 .mol{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -617,7 +620,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.15-fx';
+const APP_VERSION='2026.12.15-fx2';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
@@ -685,7 +688,7 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
     s.textContent=(this.streak>=5?'🔥 ':'')+'×'+this.streak+' in a row'; if(!RM&&performance.now()-(this.bumpAt||0)<80) s.classList.add('bump'); s.setAttribute('aria-label',this.streak+' correct in a row'); sp.after(s); },
   // ok: true = correct, false = miss. k: map key ('n:id' or 'e:id') of the tile just answered, in Build only.
   // Call right after the render that shows the result.
-  hit(ok,k){ const step=this.streak; this.streak=ok?this.streak+1:0; if(ok) this.bell(step); else this.tok();
+  hit(ok,k){ if(ok) this.checkMapDone(); const step=this.streak; this.streak=ok?this.streak+1:0; if(ok) this.bell(step); else this.tok();
     if(ok) this.bumpAt=performance.now(); this.chip();
     if(RM) return; const fb=$('fb'); if(fb){fb.classList.remove('fxok','fxno'); void fb.offsetWidth; fb.classList.add(ok?'fxok':'fxno');}
     if(ok&&k) this.pulse(k); else if(ok&&fb){ const rg=document.createRange(); rg.selectNodeContents(fb); this.sparks(fb,Math.min(fb.clientWidth-10,rg.getBoundingClientRect().width+14),fb.offsetHeight/2,false); } },
@@ -698,9 +701,31 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
         +(pb?`<span class="fxpb" id="fxPB">New personal best! ${pct}% (was ${prev}%)</span>`:first?`<span class="fxbest">First score recorded: ${pct}%</span>`:`<span class="fxbest">Your best: ${Math.max(prev,pct)}%</span>`)
         +`<span class="fxbest">★ ${STAR_CUT[0]}% · ★★ ${STAR_CUT[1]}% · ★★★ ${STAR_CUT[2]}% first-try</span>`;
       res.after(box);
-      if(pb){ this.fanfare(); const b=$('fxPB'); if(b) setTimeout(()=>this.sparks(b,b.offsetWidth/2,b.offsetHeight/2,false),350); return; } }
-    this.chord(); },
+      if(pb){ if(G&&G.mode==='build') this.yay(); else this.fanfare(); const b=$('fxPB'); if(b) setTimeout(()=>this.sparks(b,b.offsetWidth/2,b.offsetHeight/2,false),350); return; } }
+    if(G&&G.mode==='build'&&m) this.yay(); else this.chord(); },
   // Personal best: the level chord followed by a higher octave answer, about 1 s.
+  // Map complete: a bright brass-like "ta-da-da-DAAA" (filtered sawtooth with a little vibrato), about 1.2 s, plus confetti.
+  brass(c,f,t,dur,v){ const o=c.createOscillator(), o2=c.createOscillator(), lp=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain();
+    o.type='sawtooth'; o2.type='sawtooth'; o.frequency.setValueAtTime(f,t); o2.frequency.setValueAtTime(f*1.004,t);
+    lfo.frequency.value=5.5; lg.gain.value=dur>0.3?f*0.008:0; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    lp.type='lowpass'; lp.Q.value=1; lp.frequency.setValueAtTime(f*1.5,t); lp.frequency.linearRampToValueAtTime(f*5,t+0.05); lp.frequency.exponentialRampToValueAtTime(f*2.2,t+dur);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.06*v,t+0.025); g.gain.setValueAtTime(0.06*v,t+dur*0.7); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.bus); [o,o2,lfo].forEach(x=>{x.start(t); x.stop(t+dur+0.05);}); },
+  yay(big){ this.confetti(big); const c=this.ready(); if(!c) return; const t=c.currentTime+0.02, C5=523.25, n=s=>C5*Math.pow(2,s/12);
+    [[-5,0,0.11],[0,0.12,0.11],[4,0.24,0.11],[7,0.36,0.75]].forEach(([s,dt,d])=>{this.brass(c,n(s),t+dt,d,1); if(dt>0.3){this.brass(c,n(s-12),t+dt,d,0.6); this.brass(c,n(s+5),t+dt,d,0.45);}});
+    [12,16,19,24].forEach((s,i)=>this.strike(c,n(s),t+0.36+i*0.05,0.5)); },
+  confetti(big){ if(RM) return; const host=document.body, cols=['--k-prog','--k-mc','--k-gc','--k-and','--k-est','--good','--accent'], N2=big?90:42;
+    for(let i=0;i<N2;i++){ const el=document.createElement('i'); el.className='fxconf';
+      el.style.left=(big?Math.random()*100:30+Math.random()*40)+'vw'; el.style.background=`var(${cols[i%cols.length]})`;
+      el.style.setProperty('--x',((Math.random()-0.5)*(big?260:180)).toFixed(0)+'px'); el.style.setProperty('--r',(Math.random()*900-450).toFixed(0)+'deg');
+      el.style.animationDelay=(Math.random()*(big?400:180)).toFixed(0)+'ms'; el.style.animationDuration=(1100+Math.random()*(big?900:500)).toFixed(0)+'ms';
+      if(i%3===0) el.style.borderRadius='50%'; host.appendChild(el); setTimeout(()=>el.remove(),big?2600:1900); } },
+  toast(html){ const t=document.createElement('div'); t.className='fxtoast'; t.setAttribute('role','status'); t.innerHTML=html; document.body.appendChild(t); setTimeout(()=>t.remove(),4200); },
+  // Whole mastery map mastered: once per browser, a bigger celebration.
+  mapDoneKey:KEY+'.mapDone',
+  checkMapDone(){ const c=masteryCount(); if(c.m<c.n) return; let seen=null; try{seen=localStorage.getItem(this.mapDoneKey);}catch(e){} if(seen) return;
+    try{localStorage.setItem(this.mapDoneKey,'1');}catch(e){}
+    setTimeout(()=>{ this.yay(true); this.toast(`🎉 <b>Whole map mastered!</b> All ${c.n} steroids and enzymes recalled on three separate days.`); },450); },
   fanfare(){ this.chord(); const c=this.ready(); if(!c) return; const t=c.currentTime+0.4; [7,12,16,19].forEach((s,i)=>this.strike(c,523.25*Math.pow(2,s/12),t+i*0.06,0.7)); }
 };
 // Zone bands: [zone, label, col0, row0, col1, row1, tier]
@@ -1089,6 +1114,9 @@ function startWeak(){const keys=Object.keys(S.items).filter(k=>/^[ne]:/.test(k)&
   startBuild({id:'weak',tier:'core',targets:'ne',input:'type'},keys);}
 document.addEventListener('click',ev=>{
   const t=ev.target, q=s=>t.closest(s);
+  // Feedback effects: a click on the map skips the level-complete cascade; starting a level or going Home resets the streak.
+  { const m=q('#map.fxcascade'); if(m){ m.classList.remove('fxcascade'); m.querySelectorAll('.node.lit').forEach(n=>n.style.animation='none'); } }
+  if(q('[data-lvl]')||q('[data-mode]')||q('#btnHome')||q('#btnHome2')||q('#btnAgain')) FX.reset();
   if(q('#btnAcct')) return openAuth();
   if(q('#btnAuthClose')){Cloud.recovery=false; return closeAuth();}
   if(q('#btnSignOut')){ Cloud.flush().then(()=>Cloud.client.auth.signOut()).catch(()=>{}); return; }
@@ -1108,8 +1136,6 @@ document.addEventListener('click',ev=>{
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
   const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort,mastery:startMastery})[md.dataset.mode]();
   if(q('#btnSound')) return FX.toggle();
-  { const m=q('#map.fxcascade'); if(m){ m.classList.remove('fxcascade'); m.querySelectorAll('.node.lit').forEach(n=>n.style.animation='none'); } }
-  if(q('[data-lvl]')||q('[data-mode]')||q('#btnHome')||q('#btnHome2')||q('#btnAgain')) FX.reset();
   if(q('#btnTheme')){S.theme=S.theme==='light'?'dark':'light'; S.themeSet=true; save(); return renderHeader();}
   if(q('#btnNames')){S.names=S.names==='common'?'gene':'common'; save(); return rerender();}
   if(!G) return;
