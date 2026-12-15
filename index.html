@@ -129,13 +129,24 @@ svg text{font-family:inherit;fill:var(--ink)}
 /* Feedback effects (presentation only): one-shot classes added after a render, all under 400 ms */
 .fb.fxok{animation:fxpop .32s cubic-bezier(.2,1.5,.4,1)}
 .fb.fxno{animation:fxshake .32s ease-in-out}
-.node.fxglow rect,.elab.fxglow rect{animation:pop .38s cubic-bezier(.2,1.6,.4,1),fxglow .38s ease-out}
+.node.fxglow rect,.elab.fxglow rect{transform-box:fill-box;transform-origin:center;animation:pop .38s cubic-bezier(.2,1.6,.4,1),fxglow .38s ease-out}
 @keyframes fxpop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
 @keyframes fxshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 @keyframes fxglow{0%{filter:drop-shadow(0 0 0 var(--good))}40%{filter:drop-shadow(0 0 12px var(--good))}100%{filter:drop-shadow(0 0 0 var(--good))}}
 .fb.fxok,.fb.fxno{transform-origin:left center}
 .ver{opacity:.7}
-@media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect{animation:none}}
+.fb{position:relative}
+i.fxspark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--good);pointer-events:none;animation:fxfly .38s ease-out forwards}
+circle.fxspark{fill:var(--k,var(--good));transform-box:fill-box;transform-origin:center;pointer-events:none;animation:fxfly .38s ease-out forwards}
+circle.fxdot{fill:#fff;stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 0 6px var(--accent));pointer-events:none}
+@keyframes fxfly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.fxchip{font-size:12.5px;font-weight:750;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--panel))}
+.fxchip.warm{background:color-mix(in srgb,var(--warn) 20%,var(--panel));color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,var(--panel))}
+.fxchip.hot{background:color-mix(in srgb,#ff7a3d 24%,var(--panel));color:#ff7a3d;border-color:color-mix(in srgb,#ff7a3d 55%,var(--panel))}
+.fxchip.bump{animation:fxbump .3s cubic-bezier(.2,1.8,.4,1)}
+@keyframes fxbump{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.fxcascade .node rect{animation:fxglow .6s ease-out both;animation-delay:inherit}
+@media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect,.fxchip.bump,.fxcascade .node rect{animation:none}}
 @media (prefers-reduced-motion:reduce){.node.swell rect,.node.pop rect,.elab.pop rect,.node.miss rect,.elab.miss rect,.node.lit{animation:none}}
 .mol{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .mol svg{width:230px;min-width:0;flex:none}
@@ -577,24 +588,74 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
 const APP_VERSION='2026.12.15-fx';
-const FX={key:KEY+'.sound', on:false, ctx:null, streak:0,
-  init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION; },
+const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
+  init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
+    const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
   btn(){ const b=$('btnSound'); if(!b) return; b.textContent=this.on?'🔊 Sound on':'🔇 Sound off'; b.setAttribute('aria-pressed',this.on?'true':'false'); },
-  toggle(){ this.on=!this.on; try{localStorage.setItem(this.key,this.on?'1':'0');}catch(e){} this.btn(); if(this.on) this.tone(true,0); },
+  toggle(){ this.on=!this.on; try{localStorage.setItem(this.key,this.on?'1':'0');}catch(e){} this.btn(); if(this.on) this.bell(0); },
+  reset(){ this.streak=0; },
+  /* ---- sound (Web Audio synth, no files) ---- */
   audio(){ if(this.ctx) return this.ctx; const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
-    try{this.ctx=new A();}catch(e){return null;} return this.ctx; },
-  note(c,f,t0,dur,type,peak){ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0);
-    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+dur+0.02); return o; },
-  tone(ok,step){ if(!this.on) return; const c=this.audio(); if(!c) return; if(c.state==='suspended') c.resume();
-    const t=c.currentTime+0.01;
-    if(ok){ const base=659.25*Math.pow(2,2*Math.min(step,4)/12);           // E5, up a whole tone per streak step (max 4 steps)
-      this.note(c,base,t,0.16,'sine',0.07); this.note(c,base*1.5,t+0.08,0.2,'sine',0.06); }   // a fifth above, ~280 ms total
-    else { const o=this.note(c,196,t,0.2,'triangle',0.05); o.frequency.exponentialRampToValueAtTime(150,t+0.2); } },
-  // ok: true = correct, false = miss. sel: optional map tile to glow. Call right after the render that shows the result.
-  hit(ok,sel){ const step=ok?this.streak:0; this.streak=ok?this.streak+1:0; this.tone(ok,step);
+    try{ const c=new A(), out=c.createGain(), d=c.createDelay(0.5), fb=c.createGain(), wet=c.createGain();
+      out.gain.value=0.9; d.delayTime.value=0.13; fb.gain.value=0.28; wet.gain.value=0.22;          // short echo tail
+      out.connect(c.destination); out.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(c.destination);
+      this.ctx=c; this.bus=out; }catch(e){return null;} return this.ctx; },
+  ready(){ if(!this.on) return null; const c=this.audio(); if(!c) return null; if(c.state==='suspended') c.resume(); return c; },
+  osc(c,f,t0,dur,type,peak){ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(this.bus); o.start(t0); o.stop(t0+dur+0.03); return o; },
+  // Bell: fundamental plus two inharmonic partials that die away faster.
+  strike(c,f,t,v){ this.osc(c,f,t,0.55,'sine',0.11*v); this.osc(c,f*2.76,t,0.22,'sine',0.035*v); this.osc(c,f*5.4,t,0.1,'sine',0.02*v); },
+  // Streak climbs a major pentatonic scale from C5, one note per correct answer, holding at the top.
+  SCALE:[0,2,4,7,9,12,14,16,19,21,24],
+  bell(step){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.01, f=523.25*Math.pow(2,this.SCALE[Math.min(step,this.SCALE.length-1)]/12);
+    this.strike(c,f,t,1); },
+  // Miss: muted wooden knock (band-passed noise click + low thud), about 90 ms.
+  tok(){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.01, n=Math.floor(c.sampleRate*0.05), buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+    const s=c.createBufferSource(), bp=c.createBiquadFilter(), g=c.createGain(); s.buffer=buf; bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=4; g.gain.value=0.5;
+    s.connect(bp); bp.connect(g); g.connect(c.destination); s.start(t);
+    const o=c.createOscillator(), og=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(120,t+0.08);
+    og.gain.setValueAtTime(0.0001,t); og.gain.exponentialRampToValueAtTime(0.09,t+0.004); og.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    o.connect(og); og.connect(c.destination); o.start(t); o.stop(t+0.12); },
+  // Level complete: quick C-E-G-C roll that rings out, about 0.8 s.
+  chord(){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.02; [0,4,7,12].forEach((s,i)=>this.strike(c,523.25*Math.pow(2,s/12),t+i*0.07,0.8)); },
+  /* ---- visuals ---- */
+  sparks(host,cx,cy,svg){ if(RM||!host) return; const n=8;
+    for(let i=0;i<n;i++){ const a=2*Math.PI*i/n+Math.random()*0.4, rx=(svg?NW/2+14:26)+Math.random()*12, ry=(svg?NH/2+14:20)+Math.random()*8, dx=(Math.cos(a)*rx).toFixed(1), dy=(Math.sin(a)*ry).toFixed(1);
+      let el; if(svg){ el=document.createElementNS('http://www.w3.org/2000/svg','circle'); el.setAttribute('cx',cx); el.setAttribute('cy',cy); el.setAttribute('r','3.5'); el.setAttribute('class','fxspark'); }
+      else { el=document.createElement('i'); el.className='fxspark'; el.style.left=cx+'px'; el.style.top=cy+'px'; }
+      el.style.setProperty('--dx',dx+'px'); el.style.setProperty('--dy',dy+'px'); host.appendChild(el); setTimeout(()=>el.remove(),420); } },
+  // A bright dot runs along the real arrow(s) into the new tile, then the tile glows and throws sparks.
+  pulse(k){ const [t,id]=k.split(':'), svg=$('map'); if(!svg) return;
+    const tile=svg.querySelector(t==='n'?`.node[data-n="${id}"]`:`.elab[data-e="${id}"]`); if(!tile) return;
+    const land=()=>{ if(!tile.isConnected) return; tile.classList.remove('fxglow'); void tile.getBBox(); tile.classList.add('fxglow');
+      const r=tile.querySelector('rect'), x=+r.getAttribute('x')+r.getAttribute('width')/2, y=+r.getAttribute('y')+r.getAttribute('height')/2; this.sparks(tile,x,y,true); };
+    if(RM) return land();
+    const edges=t==='e'?[E[id]]:Object.values(E).filter(e=>e.to===id&&RANK[e.tier]<=RANK[G.tier]&&!e.o.deco).slice(0,3);
+    if(!edges.length) return land();
+    const DUR=300; let landed=false;
+    edges.forEach(e=>{ const g=edgeGeom(e).pts, p=document.createElementNS('http://www.w3.org/2000/svg','path'), dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      p.setAttribute('d','M'+g.map(q=>q.join(',')).join(' L')); p.setAttribute('fill','none'); p.setAttribute('stroke','none');
+      dot.setAttribute('r','5'); dot.setAttribute('class','fxdot'); svg.appendChild(p); svg.appendChild(dot);
+      const L=p.getTotalLength(), t0=performance.now();
+      const step=now=>{ if(!dot.isConnected) return; const f=Math.min(1,(now-t0)/DUR), e2=1-Math.pow(1-f,2), pt=p.getPointAtLength(L*e2);
+        dot.setAttribute('cx',pt.x); dot.setAttribute('cy',pt.y);
+        if(f<1) requestAnimationFrame(step); else { dot.remove(); p.remove(); if(!landed){landed=true; land();} } };
+      requestAnimationFrame(step); }); },
+  chip(){ const old=$('fxStreak'); if(old) old.remove();
+    if(this.streak<3||!G||!/^(build|block|name|sort)$/.test(G.mode)||$('result')) return;
+    const bar=document.querySelector('#view .panel .bar'), sp=bar&&bar.querySelector('.sp'); if(!sp) return;
+    const s=document.createElement('span'); s.id='fxStreak'; s.className='fxchip'+(this.streak>=10?' hot':this.streak>=5?' warm':'');
+    s.textContent=(this.streak>=5?'🔥 ':'')+'×'+this.streak+' in a row'; if(!RM&&performance.now()-(this.bumpAt||0)<80) s.classList.add('bump'); s.setAttribute('aria-label',this.streak+' correct in a row'); sp.after(s); },
+  // ok: true = correct, false = miss. k: map key ('n:id' or 'e:id') of the tile just answered, in Build only.
+  // Call right after the render that shows the result.
+  hit(ok,k){ const step=this.streak; this.streak=ok?this.streak+1:0; if(ok) this.bell(step); else this.tok();
+    if(ok) this.bumpAt=performance.now(); this.chip();
     if(RM) return; const fb=$('fb'); if(fb){fb.classList.remove('fxok','fxno'); void fb.offsetWidth; fb.classList.add(ok?'fxok':'fxno');}
-    if(ok&&sel){const el=document.querySelector(sel); if(el) el.classList.add('fxglow');} }
+    if(ok&&k) this.pulse(k); else if(ok&&fb){ const rg=document.createRange(); rg.selectNodeContents(fb); this.sparks(fb,Math.min(fb.clientWidth-10,rg.getBoundingClientRect().width+14),fb.offsetHeight/2,false); } },
+  // Level finished: chord, and on a map the tiles light up in order from cholesterol outward (click the map to skip).
+  done(){ this.chord(); const m=$('map'); if(m&&!RM) m.classList.add('fxcascade'); }
 };
 // Zone bands: [zone, label, col0, row0, col1, row1, tier]
 const BANDS=[['c','COMMON EARLY STEPS',0,0,0,2,'core'],['g','ZONA GLOMERULOSA',0,3,0,6,'core'],['f','ZONA FASCICULATA',1,1,1,4,'core'],
@@ -791,7 +852,7 @@ function answerBuild(val,isChip){
     else G.fb=['bad',hint+` (${3-G.tries[k]} ${3-G.tries[k]===1?'try':'tries'} left)`];
   }
   renderBuild();
-  FX.hit(ok, ok?(t==='n'?`.node[data-n="${id}"]`:`.elab[data-e="${id}"]`):null);
+  FX.hit(ok, ok?k:null);
 }
 function revealBuild(){const k=G.active,[t,id]=k.split(':'); if(!G.tries[k]) rec(k,false); G.tries[k]=3; G.done[k]='rev'; G.card=k;
   G.fb=['warn','Answer: '+esc(t==='n'?N[id].name:E[id].acc.map(x=>ENZ[x][1]).join('  or  '))]; nextActive(); renderBuild();}
@@ -804,6 +865,7 @@ function finishBuild(){
    <div class="explain">${missed.length?'Missed, outlined in amber below: '+missed.map(labelOf).map(esc).join(', ')+'. They are queued in Drill weak spots.':'Clean run. Move up a level, or come back tomorrow and do it again: spacing is what makes it stick.'}</div>
    <div class="bar" style="margin-top:10px"><button class="primary" id="btnAgain">Again</button><button id="btnHome2">Home</button></div></div>
    <div class="mapbox">${mapSVG(G.tier,addFlow(st,()=>1))}</div>${legend()}`;
+  FX.done();
 }
 
 /* ================= BLOCK THE ENZYME ================= */
@@ -847,7 +909,7 @@ function checkBlock(){
 }
 function nextBlock(){G.i++; G.marks={}; G.ph=null; G.checked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('block',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} deficiencies fully correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="block">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} deficiencies fully correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="block">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(); return;}
   renderBlock();}
 
 /* ================= NAME THE DEFECT ================= */
@@ -872,7 +934,7 @@ function answerName(val,reveal){
 }
 function nextName(){G.i++; G.tries=0; G.shown=null; G.fb=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('name',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} first-try (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="name">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} first-try (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="name">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(); return;}
   renderName();}
 
 /* ================= SORT IT ================= */
@@ -888,7 +950,7 @@ function renderSort(){const c=G.order[G.i];
 function answerSort(o){const c=G.order[G.i]; G.picked=o; const ok=c.ans.includes(o); if(ok) G.clean++; rec(c.key,ok); renderSort(); FX.hit(ok);}
 function nextSort(){G.i++; G.picked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('sort',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="sort">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="sort">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(); return;}
   renderSort();}
 function rerender(){ if(!G) return; if(G.mode==='build') renderBuild(true); else if(G.mode==='study') renderStudy();
   else if(G.mode==='block'&&G.i<G.order.length){ if(!G.checked&&$('mc')) G.ph={mc:$('mc').value,xx:$('xx').value,xy:$('xy').value}; renderBlock(); } }
@@ -986,6 +1048,8 @@ document.addEventListener('click',ev=>{
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
   const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort})[md.dataset.mode]();
   if(q('#btnSound')) return FX.toggle();
+  { const m=q('#map.fxcascade'); if(m){ m.classList.remove('fxcascade'); m.querySelectorAll('.node.lit').forEach(n=>n.style.animation='none'); } }
+  if(q('[data-lvl]')||q('[data-mode]')||q('#btnHome')||q('#btnHome2')||q('#btnAgain')) FX.reset();
   if(q('#btnTheme')){S.theme=S.theme==='light'?'dark':'light'; S.themeSet=true; save(); return renderHeader();}
   if(q('#btnNames')){S.names=S.names==='common'?'gene':'common'; save(); return rerender();}
   if(!G) return;
