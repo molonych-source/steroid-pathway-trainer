@@ -147,6 +147,7 @@ circle.fxdot{fill:#fff;stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 
 @keyframes fxbump{0%{transform:scale(.7)}100%{transform:scale(1)}}
 .fxcascade .node rect{animation:fxglow .6s ease-out both;animation-delay:inherit}
 .stars{color:#f5b301;letter-spacing:1px}
+.lvl i .stars{display:inline;margin:0;font-size:inherit}
 .node.mlv0 rect{fill:var(--chip);stroke:var(--edge);stroke-dasharray:4 3;stroke-width:1.2} .node.mlv0 text{fill:var(--muted)}
 .node.mlv1 rect{fill:color-mix(in srgb,var(--k) 10%,var(--panel));stroke-width:1.2}
 .node.mlv2 rect{fill:color-mix(in srgb,var(--k) 30%,var(--panel))}
@@ -626,7 +627,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.15-fx2';
+const APP_VERSION='2026.12.15-fx3';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
