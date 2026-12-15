@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Research study: Steroid Pathway Trainer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%230b6b6b%22/%3E%3Cg fill=%22none%22 stroke=%22%23fbfaf7%22 stroke-width=%2220%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M140.4,242.0 L188.8,270.0 L188.8,325.9 L140.4,353.8 L92.0,325.9 L92.0,270.0Z%22/%3E%3Cpath d=%22M237.2,242.0 L285.6,270.0 L285.6,325.9 L237.2,353.8 L188.8,325.9 L188.8,270.0Z%22/%3E%3Cpath d=%22M285.6,158.2 L334.0,186.1 L334.0,242.0 L285.6,270.0 L237.2,242.0 L237.2,186.1Z%22/%3E%3Cpath d=%22M334.0,242.0 L334.0,186.1 L387.2,168.9 L420.0,214.1 L387.2,259.3Z%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:680px;margin:0 auto;padding:32px 16px;color:#1b2430;background:#fbfaf7}
+  h1{font-size:1.6rem;margin:0 0 4px} h2{font-size:1.1rem;margin:28px 0 6px}
+  p,li{margin:0 0 10px} a{color:#0b6b6b} .muted{color:#5b6673;font-size:.9rem}
+  ol{padding-left:1.3em} .card{border:1px solid #d9d5cb;border-radius:12px;padding:14px 16px;margin:18px 0;background:#fff}
+  .btn{display:inline-block;background:#0b6b6b;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;margin:4px 8px 4px 0}
+  .btn.alt{background:transparent;color:#0b6b6b;border:1px solid #0b6b6b}
+  code{font:600 1.05rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+  [hidden]{display:none}
+  @media (prefers-color-scheme: dark){body{color:#e6eaf0;background:#12161c} a{color:#6fd3cf} .muted{color:#9aa5b2}
+    .card{background:#1a2028;border-color:#2c3540} .btn{background:#2a9d98;color:#0c1014} .btn.alt{background:transparent;color:#6fd3cf;border-color:#6fd3cf}}
+</style>
+</head>
+<body>
+<h1>Steroid Pathway Trainer research study</h1>
+<p class="muted">For pediatric and adult endocrinology fellows at the University of Pittsburgh / UPMC. Taking part is voluntary and anonymous.</p>
+
+<p>This is a small study of whether a free learning game helps fellows learn adrenal steroidogenesis. It takes two short surveys, two weeks apart. In between, you use the trainer as much or as little as you like.</p>
+
+<div class="card" id="haveCode" hidden>
+  <p style="margin:0">This browser is already in the study. Your study code is <code id="myCode"></code>. Enter it in the surveys, and on any other device you use.</p>
+</div>
+
+<h2>What to do</h2>
+<ol>
+  <li><b>Open the trainer in study mode</b> with the button below and click <b>Get my study code</b>. <b>Take a picture of the code with your phone</b> so you can find it again.</li>
+  <li><b>Fill in the first survey</b> before you start playing. It takes about 8 minutes and asks for your code.<span id="preWrap" hidden> <a id="preLink" href="#">Open the first survey</a>.</span></li>
+  <li><b>Use the trainer</b> whenever you like for two weeks. On another phone, tablet or computer, open the trainer from this page again and enter your code where it says "Already have a code", and you pick up where you left off.</li>
+  <li><b>Fill in the second survey</b> when the reminder arrives, about 10 minutes.<span id="postWrap" hidden> <a id="postLink" href="#">Open the second survey</a>.</span></li>
+</ol>
+<p><a class="btn" href="./?study=1">Open the trainer in study mode</a></p>
+
+<h2>Your study code</h2>
+<p>You do not make an account. The trainer gives you a random 8-character code, and that code is the only key to your study record. Nobody, including the study team, can look it up for you, so if you lose it your record cannot be recovered. The easiest way to keep it is a photo on your phone. Keep it private: anyone who has it could load your progress.</p>
+
+<h2>What is stored</h2>
+<p>Under your code, the trainer stores your game progress and how many minutes you were actively using it each day. Nothing else. No name, email address or account is attached, and the study team cannot tell whose code is whose. The surveys are anonymous too. See the <a href="privacy.html">privacy page</a> for details.</p>
+
+<h2>Things you should know</h2>
+<ul>
+  <li>The investigator, Christian Molony, MD, built this trainer. You are being asked to evaluate the investigator's own work.</li>
+  <li>The investigator will not know who took part and who did not.</li>
+  <li>Taking part, not taking part, and how you score have no effect on your evaluation, schedule, standing in your program or any letter of recommendation. No individual scores are shared with your program.</li>
+  <li>There is no payment, and you can stop at any time.</li>
+  <li>The trainer is a study aid, not clinical guidance.</li>
+</ul>
+<p id="contactWrap" hidden>Questions about the study: <a id="contactLink" href="#"></a>.</p>
+
+<p class="muted"><a href="./">Go to the trainer without joining the study</a></p>
+
+<script>
+// Fill these in when the surveys exist and the study is approved. Empty values keep the links hidden.
+const PRE_SURVEY_URL='', POST_SURVEY_URL='', CONTACT_EMAIL='';
+const show=(wrap,link,url,text)=>{ if(!url) return; const a=document.getElementById(link); a.href=url; if(text) a.textContent=text; document.getElementById(wrap).hidden=false; };
+show('preWrap','preLink',PRE_SURVEY_URL); show('postWrap','postLink',POST_SURVEY_URL);
+show('contactWrap','contactLink',CONTACT_EMAIL?'mailto:'+CONTACT_EMAIL:'',CONTACT_EMAIL);
+// If this browser already holds a study code, show it (read only; the trainer page owns the record).
+try{ const o=JSON.parse(localStorage.getItem('steroidPathwayTrainer.v1.study'));
+  if(o&&/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(o.code)){ document.getElementById('myCode').textContent=o.code; document.getElementById('haveCode').hidden=false; } }catch(e){}
+</script>
+</body>
+</html>
