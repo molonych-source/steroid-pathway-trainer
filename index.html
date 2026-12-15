@@ -470,9 +470,13 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     Object.keys(o.srv).forEach(dv=>{ if(dv!==o.dev) add(o.srv[dv]); }); add(o.days); return t;},
   secs(o){return Object.values(this.perDay(o)).reduce((a,b)=>a+b,0);},
   activeDays(o){const t=this.perDay(o); return Object.keys(t).filter(k=>t[k]>0).length;},
+  // A study record has its own progress store in this browser, apart from guest and account progress: a new code starts blank,
+  // and whatever someone else played on a shared computer never leaks into it.
+  useStore(o){ KEYA=KEY+'.s.'+o.code; S=Object.assign(loadState(KEYA),prefsOf(S)); },
+  leave(){ try{localStorage.removeItem(STUDY_KEY);}catch(e){} this.mem=null; this.on=false; location.href=location.pathname; },
   norm(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''); return v.length===8?v.slice(0,4)+'-'+v.slice(4):v;},
   enroll(){ let o=this.read(); if(!o){ const c=this.rand(8); o={code:c.slice(0,4)+'-'+c.slice(4),dev:this.rand(6),since:Date.now(),days:{},srv:{}}; this.write(o); }
-    this.on=true; this.ask=false; this.swap=false; this.msg=''; this.dirty=this.dirtyP=true; return o; },
+    this.useStore(o); this.on=true; this.ask=false; this.swap=false; this.msg=''; this.dirty=this.dirtyP=true; return o; },
   // Read, add, write on every tick, so two open tabs add to one total instead of overwriting each other.
   tick(){ if(!this.on||document.visibilityState!=='visible'||Date.now()-this.last>STUDY_IDLE) return; const o=this.read(); if(!o) return;
     const k=todayKey(); o.days[k]=Math.min(86400,(o.days[k]||0)+STUDY_TICK); this.write(o); this.dirty=true; this.show(o);},
@@ -507,7 +511,7 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     try{ const r=await this.rpc('study_load',{p_code:code});
       if(!r){ this.busy=false; return say('No study record for '+code+'. Check the code. If you only just got it, open the trainer once on the first device while online.'); }
       const o=this.take({code,dev:cur?cur.dev:this.rand(6),since:Date.now(),days:cur?cur.days:{},srv:{}},r); this.write(o);
-      S=Object.assign(mergeState(S,r.progress),prefsOf(S)); saveLocal();
+      this.useStore(o); S=Object.assign(mergeState(S,r.progress),prefsOf(S)); saveLocal();
       this.on=true; this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); renderAcct(); this.sync(); }
     catch(e){ this.busy=false; say('Could not reach the study server. Check your connection and try again.'); } },
   joinForm(){return `<input id="studyIn" placeholder="XXXX-XXXX" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:9.5em"> <button id="btnStudyJoin">Use this code</button>`;},
@@ -518,9 +522,9 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     return `<div class="note" id="studyBox"><b>Research study</b> · code <b id="studyCode">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
       `<div class="sub"><b>Take a picture of this code with your phone now.</b> It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
       (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm()} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg">${esc(this.msg)}</div>`
-                :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button></div>`)+`</div>`;},
+                :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">Leave the study on this browser</button></div>`)+`</div>`;},
   // Called once the whole script has loaded (the server address is defined further down).
-  start(){ try{ const o=this.read(), want=new URLSearchParams(location.search).has('study'); this.on=!!o; this.ask=!o&&want; }catch(e){}
+  start(){ try{ const o=this.read(), want=new URLSearchParams(location.search).has('study'); this.on=!!o; this.ask=!o&&want; if(o) this.useStore(o); }catch(e){}
     if(this.on){ this.dirty=this.dirtyP=true; this.sync(); } if(this.on||this.ask){ home(); renderAcct(); }
     setInterval(()=>this.tick(),STUDY_TICK*1000); setInterval(()=>{ if(this.dirty) this.sync(); },STUDY_SYNC);
     addEventListener('online',()=>{ if(this.on&&this.dirty) this.sync(); }); }
@@ -844,7 +848,7 @@ const SUPA_URL='https://zbvubrdyxozvbdmdbezx.supabase.co', SUPA_KEY='sb_publisha
       SUPA_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.0', TABLE='steroid_progress';
 Cloud={client:null,uid:null,email:'',status:'',offer:false,timer:null,recovery:false,
   eligible(){return !!window.__steroidClient||(!!SUPA_URL&&!!SUPA_KEY&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));},
-  init(){ if(!this.eligible()||!canPersist) return Promise.resolve();
+  init(){ if(!this.eligible()||!canPersist||Study.on||Study.ask) return Promise.resolve();   // a study browser has no account: its progress belongs to the study code
     if(window.__steroidClient) return this.attach(window.__steroidClient);
     return new Promise(res=>{const sc=document.createElement('script'); sc.src=SUPA_LIB;
       sc.onload=()=>{try{this.attach(window.supabase.createClient(SUPA_URL,SUPA_KEY)).then(res,res);}catch(e){res();}}; sc.onerror=()=>res(); document.head.appendChild(sc);}); },
@@ -917,6 +921,7 @@ document.addEventListener('click',ev=>{
   if(q('#btnStudyNew')){ Study.enroll(); home(); renderAcct(); Study.sync(); return; }
   if(q('#btnStudyJoin')){ Study.join(($('studyIn')||{}).value); return; }
   if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyIn'); if(f) f.focus(); return; }
+  if(q('#btnStudyLeave')){ if(confirm('Leave the study on this browser? Your study record stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
   if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
@@ -954,8 +959,8 @@ document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter'||!G) return;
 if(!canPersist) $('note').innerHTML='<div class="note">This browser is blocking local storage for this page, so scores and weak spots will not be saved between visits.</div>';
 window.ST={Study,mergeState,cleanState,loadState,hasProgress,validKey,get Cloud(){return Cloud;},get KEYA(){return KEYA;},klassAns,klassText,LOCNAME,streakDays,mastery,todayKey,markOK,FULL,COMMON,LOC,KLASS,klassOf,ELAB,F,ACT,diffKeys,N,E,ENZ,DIS,CARDS,LEVELS,NODE_KEYS,ENZ_KEYS,norm,matchNode,matchEdge,matchCard,expected,get G(){return G;},get S(){return S;}};
 home();
-Cloud.init();
 Study.start();
+Cloud.init();
 </script>
 </body>
 </html>
