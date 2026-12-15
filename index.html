@@ -126,6 +126,16 @@ svg text{font-family:inherit;fill:var(--ink)}
 @keyframes pop{0%{transform:scale(.6);opacity:.3}100%{transform:scale(1);opacity:1}}
 @keyframes miss{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px);stroke:var(--bad)}40%{transform:translateX(6px);stroke:var(--bad)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes lit{from{opacity:.1;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+/* Feedback effects (presentation only): one-shot classes added after a render, all under 400 ms */
+.fb.fxok{animation:fxpop .32s cubic-bezier(.2,1.5,.4,1)}
+.fb.fxno{animation:fxshake .32s ease-in-out}
+.node.fxglow rect,.elab.fxglow rect{animation:pop .38s cubic-bezier(.2,1.6,.4,1),fxglow .38s ease-out}
+@keyframes fxpop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes fxshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes fxglow{0%{filter:drop-shadow(0 0 0 var(--good))}40%{filter:drop-shadow(0 0 12px var(--good))}100%{filter:drop-shadow(0 0 0 var(--good))}}
+.fb.fxok,.fb.fxno{transform-origin:left center}
+.ver{opacity:.7}
+@media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect{animation:none}}
 @media (prefers-reduced-motion:reduce){.node.swell rect,.node.pop rect,.elab.pop rect,.node.miss rect,.elab.miss rect,.node.lit{animation:none}}
 .mol{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .mol svg{width:230px;min-width:0;flex:none}
@@ -145,12 +155,12 @@ footer{margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.5;opaci
 <header>
   <div><h1>Steroid <em>Pathway</em> Trainer</h1><div class="sub">Rebuild adrenal steroidogenesis from memory, then break it one enzyme at a time.</div></div>
   <div class="stats" id="stats"></div>
-  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
+  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnSound" aria-pressed="false" title="Sound effects">🔇 Sound off</button><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
 </header>
 <div id="authbox"></div>
 <div id="note"></div>
 <div id="view"></div>
-<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a></footer>
+<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a> · <span class="ver" id="appVer"></span></footer>
 </div>
 <script>
 'use strict';
@@ -563,6 +573,29 @@ function edgeGeom(e){
   const p=clip(a,b), q=clip(b,a); return {pts:[p,q],lp:[(p[0]+q[0])/2,(p[1]+q[1])/2]};
 }
 const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* ================= FEEDBACK EFFECTS =================
+   Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
+   localStorage key on this browser and is never part of progress, account or study data. */
+const APP_VERSION='2026.12.15-fx';
+const FX={key:KEY+'.sound', on:false, ctx:null, streak:0,
+  init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION; },
+  btn(){ const b=$('btnSound'); if(!b) return; b.textContent=this.on?'🔊 Sound on':'🔇 Sound off'; b.setAttribute('aria-pressed',this.on?'true':'false'); },
+  toggle(){ this.on=!this.on; try{localStorage.setItem(this.key,this.on?'1':'0');}catch(e){} this.btn(); if(this.on) this.tone(true,0); },
+  audio(){ if(this.ctx) return this.ctx; const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+    try{this.ctx=new A();}catch(e){return null;} return this.ctx; },
+  note(c,f,t0,dur,type,peak){ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+dur+0.02); return o; },
+  tone(ok,step){ if(!this.on) return; const c=this.audio(); if(!c) return; if(c.state==='suspended') c.resume();
+    const t=c.currentTime+0.01;
+    if(ok){ const base=659.25*Math.pow(2,2*Math.min(step,4)/12);           // E5, up a whole tone per streak step (max 4 steps)
+      this.note(c,base,t,0.16,'sine',0.07); this.note(c,base*1.5,t+0.08,0.2,'sine',0.06); }   // a fifth above, ~280 ms total
+    else { const o=this.note(c,196,t,0.2,'triangle',0.05); o.frequency.exponentialRampToValueAtTime(150,t+0.2); } },
+  // ok: true = correct, false = miss. sel: optional map tile to glow. Call right after the render that shows the result.
+  hit(ok,sel){ const step=ok?this.streak:0; this.streak=ok?this.streak+1:0; this.tone(ok,step);
+    if(RM) return; const fb=$('fb'); if(fb){fb.classList.remove('fxok','fxno'); void fb.offsetWidth; fb.classList.add(ok?'fxok':'fxno');}
+    if(ok&&sel){const el=document.querySelector(sel); if(el) el.classList.add('fxglow');} }
+};
 // Zone bands: [zone, label, col0, row0, col1, row1, tier]
 const BANDS=[['c','COMMON EARLY STEPS',0,0,0,2,'core'],['g','ZONA GLOMERULOSA',0,3,0,6,'core'],['f','ZONA FASCICULATA',1,1,1,4,'core'],
  ['r','ZONA RETICULARIS + PERIPHERAL ANDROGENS',3,1,5,2,'core'],['f','',2,3,2,4,'adv'],['o','11-OXO ANDROGENS',3,3,4,5,'adv'],['x','BACKDOOR PATHWAY',1,6,4,6,'adv'],['e','ESTROGENS',6,1,6,3,'sex']];
@@ -758,6 +791,7 @@ function answerBuild(val,isChip){
     else G.fb=['bad',hint+` (${3-G.tries[k]} ${3-G.tries[k]===1?'try':'tries'} left)`];
   }
   renderBuild();
+  FX.hit(ok, ok?(t==='n'?`.node[data-n="${id}"]`:`.elab[data-e="${id}"]`):null);
 }
 function revealBuild(){const k=G.active,[t,id]=k.split(':'); if(!G.tries[k]) rec(k,false); G.tries[k]=3; G.done[k]='rev'; G.card=k;
   G.fb=['warn','Answer: '+esc(t==='n'?N[id].name:E[id].acc.map(x=>ENZ[x][1]).join('  or  '))]; nextActive(); renderBuild();}
@@ -809,7 +843,7 @@ function checkBlock(){
   const d=G.order[G.i]; G.ph={mc:$('mc').value,xx:$('xx').value,xy:$('xy').value};
   let wrong=0; CORE_IDS.forEach(id=>{const ex=expected(d,id), m=G.marks[id]; if(!markOK(ex,m)) wrong++;}); const nw=wrong;
   const ck={mc:G.ph.mc===d.mc,xx:G.ph.xx===d.xx,xy:[].concat(d.xy).includes(G.ph.xy)}; ['mc','xx','xy'].forEach(k=>{if(!ck[k]) wrong++;});
-  ck.wrong=wrong; ck.nw=nw; ck.pw=wrong-nw; G.checked=ck; if(!wrong) G.clean++; rec('d:'+d.id,!wrong); renderBlock();
+  ck.wrong=wrong; ck.nw=nw; ck.pw=wrong-nw; G.checked=ck; if(!wrong) G.clean++; rec('d:'+d.id,!wrong); renderBlock(); FX.hit(!wrong);
 }
 function nextBlock(){G.i++; G.marks={}; G.ph=null; G.checked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('block',pct);
@@ -834,6 +868,7 @@ function answerName(val,reveal){
     if(reveal||G.tries>=2) G.shown=['warn','Answer: '+esc(c.name)];
     else G.fb=['bad','No. One more try.']; }
   renderName();
+  if(!reveal) FX.hit(!!(G.shown&&G.shown[0]==='good'));
 }
 function nextName(){G.i++; G.tries=0; G.shown=null; G.fb=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('name',pct);
@@ -850,7 +885,7 @@ function renderSort(){const c=G.order[G.i];
   $('view').innerHTML=`<div class="panel"><div class="bar"><div class="prompt" id="prompt">${esc(c.q)}</div><span class="sp"></span><span class="sub">${G.i+1} / ${G.order.length}</span></div>
    <div class="chips">${c.opts.map(o=>`<button class="chip" data-opt="${esc(o)}" ${G.picked?'disabled':''} style="${G.picked&&c.ans.includes(o)?'border-color:var(--good);font-weight:700':G.picked===o?'border-color:var(--bad)':''}">${esc(o)}</button>`).join('')}</div>
    ${G.picked?`<div class="fb ${c.ans.includes(G.picked)?'good':'bad'}" id="fb">${c.ans.includes(G.picked)?'Correct.'+(c.ans.length>1?' Either '+esc(c.ans.join(' or '))+' is accepted.':''):'Answer: '+esc(c.ans.join(' or '))}</div><div class="bar" style="margin-top:8px"><button class="primary" id="btnNextS">${G.i+1<G.order.length?'Next':'Finish'}</button></div>`:''}</div>`;}
-function answerSort(o){const c=G.order[G.i]; G.picked=o; const ok=c.ans.includes(o); if(ok) G.clean++; rec(c.key,ok); renderSort();}
+function answerSort(o){const c=G.order[G.i]; G.picked=o; const ok=c.ans.includes(o); if(ok) G.clean++; rec(c.key,ok); renderSort(); FX.hit(ok);}
 function nextSort(){G.i++; G.picked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('sort',pct);
     $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="sort">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
@@ -950,6 +985,7 @@ document.addEventListener('click',ev=>{
   if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
   const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort})[md.dataset.mode]();
+  if(q('#btnSound')) return FX.toggle();
   if(q('#btnTheme')){S.theme=S.theme==='light'?'dark':'light'; S.themeSet=true; save(); return renderHeader();}
   if(q('#btnNames')){S.names=S.names==='common'?'gene':'common'; save(); return rerender();}
   if(!G) return;
@@ -982,6 +1018,7 @@ document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter'||!G) return;
 });
 if(!canPersist) $('note').innerHTML='<div class="note">This browser is blocking local storage for this page, so scores and weak spots will not be saved between visits.</div>';
 window.ST={Study,mergeState,cleanState,loadState,hasProgress,validKey,get Cloud(){return Cloud;},get KEYA(){return KEYA;},klassAns,klassText,LOCNAME,streakDays,mastery,todayKey,markOK,FULL,COMMON,LOC,KLASS,klassOf,ELAB,F,ACT,diffKeys,N,E,ENZ,DIS,CARDS,LEVELS,NODE_KEYS,ENZ_KEYS,norm,matchNode,matchEdge,matchCard,expected,get G(){return G;},get S(){return S;}};
+FX.init();
 home();
 Study.start();
 Cloud.init();
