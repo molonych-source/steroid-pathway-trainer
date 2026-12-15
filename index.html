@@ -37,6 +37,15 @@ h2{font-size:12px;margin:24px 0 10px;text-transform:uppercase;letter-spacing:.12
 .stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .stat{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;line-height:1.25;text-align:center}
 .stat b{display:block;font-size:17px;color:var(--ink);letter-spacing:0;font-variant-numeric:tabular-nums}
+.rankBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:4px}
+.rankTop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rankLbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.rankName{font-size:19px;background:linear-gradient(90deg,var(--k-prog),var(--k-gc),var(--k-and));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rankTag{color:var(--muted);font-size:13px;font-style:italic}
+.rankPts{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.rankBar{height:8px;border-radius:5px;background:var(--chip);border:1px solid var(--line);margin:8px 0 6px;overflow:hidden}
+.rankBar i{display:block;height:100%;background:linear-gradient(90deg,var(--k-prog),var(--k-gc),var(--k-and))}
+.rankNext{font-size:12px;color:var(--muted)}
 button,select,input{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:9px;padding:7px 12px}
 input{background:var(--bg)}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
@@ -479,6 +488,20 @@ const KEY='steroidPathwayTrainer.v1';
 let KEYA=KEY;   // active storage key: the guest key, or one key per signed-in account
 let Cloud=null; // account + cloud-save adapter, assigned further down
 const BEST_IDS=new Set(LEVELS.map(l=>l.id).concat(['block','name','sort']));
+// Total score = sum of the high score in each level and CAH mode. Ranks are cosmetic; nothing new is stored.
+// Thresholds were set against the maximum possible total (about 56,200 points).
+const RANKS=[[0,'Cholesterol','Raw material. Everything starts here.'],[1000,'StAR Student','You\u2019ve got your foot in the mitochondrial door.'],
+ [3000,'Pregnenolone Prodigy','Side chain cleaved, potential unlocked.'],[6000,'3\u03b2-HSD Hotshot','Converting \u03945 to \u03944 like it\u2019s nothing.'],
+ [10000,'17-OHP Sleuth','You\u2019d catch it on the newborn screen.'],[15000,'Glucocorti-cool','Calm under stress, 8 a.m. peak performance.'],
+ [21000,'Aldo-Star','Worth your salt.'],[28000,'11-Oxo Oracle','You see the androgens everyone else misses.'],
+ [37000,'Zona Master','Glomerulosa, fasciculata, reticularis: all yours.'],[48000,'HPA Axis Royalty','You <i>are</i> the negative feedback.']];
+function totalPts(){ const p=S.pts||{}; let t=0; Object.keys(p).forEach(k=>{ if(BEST_IDS.has(k)) t+=p[k]||0; }); return t; }
+function rankIdx(t){ let i=0; while(i+1<RANKS.length&&t>=RANKS[i+1][0]) i++; return i; }
+function rankBanner(){ const t=totalPts(), i=rankIdx(t), r=RANKS[i], nx=RANKS[i+1];
+  const pc=nx?Math.round(100*(t-r[0])/(nx[0]-r[0])):100;
+  return `<div class="rankBox"><div class="rankTop"><span class="rankLbl">Rank ${i+1} of ${RANKS.length}</span><b class="rankName">${r[1]}</b><span class="rankTag">${r[2]}</span><span class="rankPts">${t.toLocaleString()} total points</span></div>`
+   +`<div class="rankBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>`
+   +`<div class="rankNext">${nx?`${(nx[0]-t).toLocaleString()} points to <b>${nx[1]}</b>. Your total is the sum of your high score in each level and CAH game.`:'Top rank reached. Keep beating your high scores.'}</div></div>`; }
 function validKey(k){const m=/^([nedqlk]):([A-Za-z0-9]+)$/.exec(k); if(!m) return false; const id=m[2];
   return (m[1]==='n'||m[1]==='k')?!!N[id]:m[1]==='e'?!!E[id]:m[1]==='d'?DIS.some(x=>x.id===id):m[1]==='q'?CARDS.some(x=>x.id===id):!!ENZ[id];}
 const nat=(v,max)=>{v=Math.floor(Number(v)); return Number.isFinite(v)&&v>=0?Math.min(v,max):0;};
@@ -633,7 +656,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.15-fx5';
+const APP_VERSION='2026.12.15-fx6';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
@@ -723,12 +746,15 @@ const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
       box.innerHTML=`<span class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<b class="${i<n?'':'off'}" style="animation-delay:${i*130}ms">★</b>`).join('')}</span>`
         +(pb?`<span class="fxpb" id="fxPB">New personal best! ${pct}% (was ${prev}%)</span>`:first?`<span class="fxbest">First score recorded: ${pct}%</span>`:`<span class="fxbest">Your best: ${Math.max(prev,pct)}%</span>`)
         +`<span class="fxbest">★ ${STAR_CUT[0]}% · ★★ ${STAR_CUT[1]}% · ★★★ ${STAR_CUT[2]}% first-try</span>`;
-      const pts=G.pts||0, hs=G.prevPts!=null&&pts>G.prevPts; S.pts=S.pts||{}; if(!(id in S.pts)||pts>S.pts[id]){ S.pts[id]=pts; save(); }
+      const pts=G.pts||0, hs=G.prevPts!=null&&pts>G.prevPts; S.pts=S.pts||{}; const r0=rankIdx(totalPts()); if(!(id in S.pts)||pts>S.pts[id]){ S.pts[id]=pts; save(); renderHeader(); } this.rankUp(r0);
       box.querySelector('.stars').insertAdjacentHTML('afterend',`<span class="fxpts big">${pts.toLocaleString()} points</span>`+(hs?`<span class="fxpb">New high score! (was ${G.prevPts.toLocaleString()})</span>`:G.prevPts!=null?`<span class="fxbest">High score: ${Math.max(pts,G.prevPts).toLocaleString()}</span>`:''));
       res.after(box);
       if(hs&&!pb){ if(G.mode==='build') this.yay(); else this.fanfare(); return; }
       if(pb){ if(G&&G.mode==='build') this.yay(); else this.fanfare(); const b=$('fxPB'); if(b) setTimeout(()=>this.sparks(b,b.offsetWidth/2,b.offsetHeight/2,false),350); return; } }
     if(G&&G.mode==='build'&&m) this.yay(); else this.chord(); },
+  // Rank went up with this result: a toast and confetti after the result sound has played.
+  rankUp(r0){ const r1=rankIdx(totalPts()); if(r1<=r0) return; const r=RANKS[r1];
+    setTimeout(()=>{ this.yay(); this.toast(`🏅 <b>Rank up: ${r[1]}!</b> ${r[2]}`); },1200); },
   // Personal best: the level chord followed by a higher octave answer, about 1 s.
   // Map complete: a bright brass-like "ta-da-da-DAAA" (filtered sawtooth with a little vibrato), about 1.2 s, plus confetti.
   brass(c,f,t,dur,v){ const o=c.createOscillator(), o2=c.createOscillator(), lp=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain();
@@ -851,7 +877,7 @@ function streakDays(){const days=S.days||{}; let n=0; const d=new Date(); if(!da
 function mastery(){const keys=Object.values(N).map(n=>'n:'+n.id).concat(Object.values(E).filter(e=>!e.o.deco).map(e=>'e:'+e.id));
   const ok=keys.filter(k=>{const it=S.items[k]; return it&&it.streak>=1&&!isWeak(k);}).length; return Math.round(100*ok/keys.length);}
 function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.keys(S.items).filter(isWeak).length;
-  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map recalled</span>`;
+  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map recalled</span><span class="stat" title="${RANKS[rankIdx(totalPts())][1]}"><b id="stTotal">${totalPts().toLocaleString()}</b>total points</span>`;
   document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme'; renderAcct();}
 // Footer storage note: in the research study there is no account, so describe the study record instead.
 function footStudy(){const a=$('footAcct'), b=$('footStore'); if(!a||!b||!(Study.on||Study.ask)) return;
@@ -863,7 +889,7 @@ function home(){
   const best=id=>id in S.best?`<i>Best ${S.best[id]}% <span class="stars" aria-label="${starsOf(S.best[id])} of 3 stars">${starStr(starsOf(S.best[id]))}</span>${S.pts&&S.pts[id]?' · '+S.pts[id].toLocaleString()+' pts':''}</i>`:'<i>Not played</i>';
   const pct=id=>id in S.best?S.best[id]:null;
   const modeCard=(m,t,d)=>`<button class="lvl" data-mode="${m}"><div class="top">${ring(pct(m))}</div><b>${t}</b><span>${d}</span>${best(m)}</button>`;
-  $('view').innerHTML=`
+  $('view').innerHTML=`${rankBanner()}
    <h2>Build the map</h2>
    <div class="sub">Levels remove scaffolding in order. Word bank is recognition; typed is recall, which is the goal. Levels 1 to 5 cover the full classic map, including androstenediol and the estrogens. Click any enzyme label that is showing to see its full name.</div>
    <div class="grid" style="margin-top:10px">${LEVELS.map(l=>`<button class="lvl" data-lvl="${l.id}"><div class="top">${ring(pct(l.id))}${mini(l)}</div><b>${l.t}</b><span>${l.s}</span>${best(l.id)}</button>`).join('')}</div>
