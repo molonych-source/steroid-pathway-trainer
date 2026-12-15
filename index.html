@@ -800,7 +800,7 @@ function streakDays(){const days=S.days||{}; let n=0; const d=new Date(); if(!da
 function mastery(){const keys=Object.values(N).map(n=>'n:'+n.id).concat(Object.values(E).filter(e=>!e.o.deco).map(e=>'e:'+e.id));
   const ok=keys.filter(k=>{const it=S.items[k]; return it&&it.streak>=1&&!isWeak(k);}).length; return Math.round(100*ok/keys.length);}
 function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.keys(S.items).filter(isWeak).length;
-  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map mastery</span>`;
+  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map recalled</span>`;
   document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme'; renderAcct();}
 function home(){
   G=null; renderHeader();
