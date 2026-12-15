@@ -126,6 +126,48 @@ svg text{font-family:inherit;fill:var(--ink)}
 @keyframes pop{0%{transform:scale(.6);opacity:.3}100%{transform:scale(1);opacity:1}}
 @keyframes miss{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px);stroke:var(--bad)}40%{transform:translateX(6px);stroke:var(--bad)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes lit{from{opacity:.1;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+/* Feedback effects (presentation only): one-shot classes added after a render, all under 400 ms */
+.fb.fxok{animation:fxpop .32s cubic-bezier(.2,1.5,.4,1)}
+.fb.fxno{animation:fxshake .32s ease-in-out}
+.node.fxglow rect,.elab.fxglow rect{transform-box:fill-box;transform-origin:center;animation:pop .38s cubic-bezier(.2,1.6,.4,1),fxglow .38s ease-out}
+@keyframes fxpop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes fxshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes fxglow{0%{filter:drop-shadow(0 0 0 var(--good))}40%{filter:drop-shadow(0 0 12px var(--good))}100%{filter:drop-shadow(0 0 0 var(--good))}}
+.fb.fxok,.fb.fxno{transform-origin:left center}
+.ver{opacity:.7}
+.fb{position:relative}
+i.fxspark{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--good);pointer-events:none;animation:fxfly .38s ease-out forwards}
+circle.fxspark{fill:var(--k,var(--good));transform-box:fill-box;transform-origin:center;pointer-events:none;animation:fxfly .38s ease-out forwards}
+circle.fxdot{fill:#fff;stroke:var(--accent);stroke-width:2;filter:drop-shadow(0 0 6px var(--accent));pointer-events:none}
+@keyframes fxfly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.fxchip{font-size:12.5px;font-weight:750;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--panel))}
+.fxchip.warm{background:color-mix(in srgb,var(--warn) 20%,var(--panel));color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,var(--panel))}
+.fxchip.hot{background:color-mix(in srgb,#ff7a3d 24%,var(--panel));color:#ff7a3d;border-color:color-mix(in srgb,#ff7a3d 55%,var(--panel))}
+.fxchip.bump{animation:fxbump .3s cubic-bezier(.2,1.8,.4,1)}
+@keyframes fxbump{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.fxcascade .node rect{animation:fxglow .6s ease-out both;animation-delay:inherit}
+.stars{color:#f5b301;letter-spacing:1px}
+.node.mlv0 rect{fill:var(--chip);stroke:var(--edge);stroke-dasharray:4 3;stroke-width:1.2} .node.mlv0 text{fill:var(--muted)}
+.node.mlv1 rect{fill:color-mix(in srgb,var(--k) 10%,var(--panel));stroke-width:1.2}
+.node.mlv2 rect{fill:color-mix(in srgb,var(--k) 30%,var(--panel))}
+.node.mlv3 rect{fill:color-mix(in srgb,var(--k) 62%,var(--panel));stroke-width:2.6;filter:drop-shadow(0 0 5px var(--k))}
+.elab.mlv0 rect{stroke-dasharray:4 3;fill:var(--chip)} .elab.mlv0 text{fill:var(--muted)}
+.elab.mlv1 rect{fill:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.elab.mlv2 rect{fill:color-mix(in srgb,var(--good) 28%,var(--panel))}
+.elab.mlv3 rect{fill:color-mix(in srgb,var(--good) 55%,var(--panel));stroke:var(--good);stroke-width:2}
+.mkey{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.mkey i{display:inline-block;width:22px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;border:1px solid var(--edge)}
+.mkey .m0{background:var(--chip);border-style:dashed} .mkey .m1{background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.mkey .m2{background:color-mix(in srgb,var(--good) 30%,var(--panel))} .mkey .m3{background:color-mix(in srgb,var(--good) 62%,var(--panel));border-color:var(--good)}
+.fxbest{font-size:12.5px;color:var(--muted)}
+.fxresult{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.fxresult .stars{font-size:26px;letter-spacing:3px}
+.fxresult .stars b{display:inline-block;font-weight:400;animation:fxstar .35s cubic-bezier(.2,1.8,.4,1) both}
+.fxresult .stars b.off{color:var(--line)}
+@keyframes fxstar{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.fxpb{position:relative;font-weight:800;color:var(--good);padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--good) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--good) 45%,var(--panel));animation:fxpop .4s cubic-bezier(.2,1.5,.4,1) .35s both}
+@media (prefers-reduced-motion:reduce){.fxresult .stars b,.fxpb{animation:none}}
+@media (prefers-reduced-motion:reduce){.fb.fxok,.fb.fxno,.node.fxglow rect,.elab.fxglow rect,.fxchip.bump,.fxcascade .node rect{animation:none}}
 @media (prefers-reduced-motion:reduce){.node.swell rect,.node.pop rect,.elab.pop rect,.node.miss rect,.elab.miss rect,.node.lit{animation:none}}
 .mol{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .mol svg{width:230px;min-width:0;flex:none}
@@ -145,12 +187,12 @@ footer{margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.5;opaci
 <header>
   <div><h1>Steroid <em>Pathway</em> Trainer</h1><div class="sub">Rebuild adrenal steroidogenesis from memory, then break it one enzyme at a time.</div></div>
   <div class="stats" id="stats"></div>
-  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
+  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnSound" aria-pressed="false" title="Sound effects">🔇 Sound off</button><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
 </header>
 <div id="authbox"></div>
 <div id="note"></div>
 <div id="view"></div>
-<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a></footer>
+<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. Progress is stored in this browser, and in your account if you sign in. This is a study aid for clinicians and trainees, not clinical guidance. An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a> · <span class="ver" id="appVer"></span></footer>
 </div>
 <script>
 'use strict';
@@ -428,7 +470,7 @@ function validKey(k){const m=/^([nedqlk]):([A-Za-z0-9]+)$/.exec(k); if(!m) retur
 const nat=(v,max)=>{v=Math.floor(Number(v)); return Number.isFinite(v)&&v>=0?Math.min(v,max):0;};
 // Everything read from storage or the server passes through here: unknown keys are dropped and values are forced to bounded whole numbers.
 function cleanState(raw){const o={items:{},best:{},days:{},resetAt:0}; if(!raw||typeof raw!=='object') return o;
-  const it=raw.items; if(it&&typeof it==='object') Object.keys(it).forEach(k=>{const v=it[k]; if(validKey(k)&&v&&typeof v==='object') o.items[k]={seen:nat(v.seen,1e6),miss:nat(v.miss,1e6),streak:nat(v.streak,1e6)};});
+  const it=raw.items; if(it&&typeof it==='object') Object.keys(it).forEach(k=>{const v=it[k]; if(validKey(k)&&v&&typeof v==='object') o.items[k]={seen:nat(v.seen,1e6),miss:nat(v.miss,1e6),streak:nat(v.streak,1e6),d:nat(v.d,1e5),ld:nat(v.ld,1e6)};});
   const b=raw.best; if(b&&typeof b==='object') Object.keys(b).forEach(k=>{if(BEST_IDS.has(k)) o.best[k]=nat(b[k],100);});
   const d=raw.days; if(d&&typeof d==='object') Object.keys(d).forEach(k=>{if(/^\d{4}-\d{2}-\d{2}$/.test(k)) o.days[k]=nat(d[k],1e6);});
   o.resetAt=nat(raw.resetAt,1e15); return o;}
@@ -437,7 +479,7 @@ const pickRec=(a,b)=>!a?b:!b?a:(a.seen!==b.seen?(a.seen>b.seen?a:b):a.miss!==b.m
 // A reset stamps resetAt; the side with the older stamp is discarded, so a reset is not undone by another device.
 function mergeState(a,b){a=cleanState(a); b=cleanState(b); const r=Math.max(a.resetAt,b.resetAt), o={items:{},best:{},days:{},resetAt:r};
   [a,b].filter(x=>x.resetAt===r).forEach(x=>{
-    Object.keys(x.items).forEach(k=>{o.items[k]=Object.assign({},pickRec(o.items[k],x.items[k]));});
+    Object.keys(x.items).forEach(k=>{const p=o.items[k], q=x.items[k]; o.items[k]=Object.assign({},pickRec(p,q)); if(p){o.items[k].d=Math.max(p.d,q.d); o.items[k].ld=Math.max(p.ld,q.ld);}});
     Object.keys(x.best).forEach(k=>{o.best[k]=Math.max(o.best[k]||0,x.best[k]);});
     Object.keys(x.days).forEach(k=>{o.days[k]=Math.max(o.days[k]||0,x.days[k]);});});
   return o;}
@@ -449,9 +491,18 @@ let canPersist=(function(){try{localStorage.setItem(KEY+'.p','1');const ok=local
 if(!S.themeSet) S.theme='light'; // light is the default unless the player has picked a theme
 function saveLocal(){ if(!canPersist) return; try{localStorage.setItem(KEYA,JSON.stringify(S));}catch(e){canPersist=false;} }
 function save(){ saveLocal(); if(Cloud) Cloud.schedule(); Study.progress(); }
-function rec(key,ok){const it=S.items[key]=S.items[key]||{seen:0,miss:0,streak:0};
-  it.seen++; if(ok){it.streak++;} else {it.miss++; it.streak=0;}
+function rec(key,ok){const it=S.items[key]=S.items[key]||{seen:0,miss:0,streak:0,d:0,ld:0};
+  it.seen++; if(ok){it.streak++; const dn=dayNum(); if(it.ld!==dn){it.d=(it.d||0)+1; it.ld=dn;}} else {it.miss++; it.streak=0;}
   S.days=S.days||{}; const tk=todayKey(); S.days[tk]=(S.days[tk]||0)+1; save(); renderHeader();}
+// Local calendar day as a whole number, for counting the separate days an item was answered correctly.
+function dayNum(d){d=d||new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);}
+// Mastery level of one map item: 0 never correct, 1 correct on one day, 2 on two days, 3 on three or more separate days.
+// A currently weak item (missed and not yet re-earned) shows at most level 1.
+function mlevel(k){const it=S.items[k]; if(!it||!it.d) return 0; const l=Math.min(3,it.d); return isWeak(k)?Math.min(l,1):l;}
+// Stars for a finished level, from first-try accuracy.
+const STAR_CUT=[50,75,90];
+const starsOf=pct=>pct==null?0:STAR_CUT.filter(c=>pct>=c).length;
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const isWeak=k=>{const it=S.items[k]; return !!it && it.miss>0 && it.streak<2;};
 function setBest(id,pct){ if(!(id in S.best) || pct>S.best[id]) S.best[id]=pct; save(); }
 
@@ -563,6 +614,95 @@ function edgeGeom(e){
   const p=clip(a,b), q=clip(b,a); return {pts:[p,q],lp:[(p[0]+q[0])/2,(p[1]+q[1])/2]};
 }
 const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* ================= FEEDBACK EFFECTS =================
+   Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
+   localStorage key on this browser and is never part of progress, account or study data. */
+const APP_VERSION='2026.12.15-fx';
+const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
+  init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
+    const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
+  btn(){ const b=$('btnSound'); if(!b) return; b.textContent=this.on?'🔊 Sound on':'🔇 Sound off'; b.setAttribute('aria-pressed',this.on?'true':'false'); },
+  toggle(){ this.on=!this.on; try{localStorage.setItem(this.key,this.on?'1':'0');}catch(e){} this.btn(); if(this.on) this.bell(0); },
+  reset(){ this.streak=0; },
+  /* ---- sound (Web Audio synth, no files) ---- */
+  audio(){ if(this.ctx) return this.ctx; const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+    try{ const c=new A(), out=c.createGain(), d=c.createDelay(0.5), fb=c.createGain(), wet=c.createGain();
+      out.gain.value=0.9; d.delayTime.value=0.13; fb.gain.value=0.28; wet.gain.value=0.22;          // short echo tail
+      out.connect(c.destination); out.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(c.destination);
+      this.ctx=c; this.bus=out; }catch(e){return null;} return this.ctx; },
+  ready(){ if(!this.on) return null; const c=this.audio(); if(!c) return null; if(c.state==='suspended') c.resume(); return c; },
+  osc(c,f,t0,dur,type,peak){ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(this.bus); o.start(t0); o.stop(t0+dur+0.03); return o; },
+  // Bell: fundamental plus two inharmonic partials that die away faster.
+  strike(c,f,t,v){ this.osc(c,f,t,0.55,'sine',0.11*v); this.osc(c,f*2.76,t,0.22,'sine',0.035*v); this.osc(c,f*5.4,t,0.1,'sine',0.02*v); },
+  // Streak climbs a major pentatonic scale from C5, one note per correct answer, holding at the top.
+  SCALE:[0,2,4,7,9,12,14,16,19,21,24],
+  bell(step){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.01, f=523.25*Math.pow(2,this.SCALE[Math.min(step,this.SCALE.length-1)]/12);
+    this.strike(c,f,t,1); },
+  // Miss: muted wooden knock (band-passed noise click + low thud), about 90 ms.
+  tok(){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.01, n=Math.floor(c.sampleRate*0.05), buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+    const s=c.createBufferSource(), bp=c.createBiquadFilter(), g=c.createGain(); s.buffer=buf; bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=4; g.gain.value=0.5;
+    s.connect(bp); bp.connect(g); g.connect(c.destination); s.start(t);
+    const o=c.createOscillator(), og=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(120,t+0.08);
+    og.gain.setValueAtTime(0.0001,t); og.gain.exponentialRampToValueAtTime(0.09,t+0.004); og.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+    o.connect(og); og.connect(c.destination); o.start(t); o.stop(t+0.12); },
+  // Level complete: quick C-E-G-C roll that rings out, about 0.8 s.
+  chord(){ const c=this.ready(); if(!c) return; const t=c.currentTime+0.02; [0,4,7,12].forEach((s,i)=>this.strike(c,523.25*Math.pow(2,s/12),t+i*0.07,0.8)); },
+  /* ---- visuals ---- */
+  sparks(host,cx,cy,svg){ if(RM||!host) return; const n=8;
+    for(let i=0;i<n;i++){ const a=2*Math.PI*i/n+Math.random()*0.4, rx=(svg?NW/2+14:26)+Math.random()*12, ry=(svg?NH/2+14:20)+Math.random()*8, dx=(Math.cos(a)*rx).toFixed(1), dy=(Math.sin(a)*ry).toFixed(1);
+      let el; if(svg){ el=document.createElementNS('http://www.w3.org/2000/svg','circle'); el.setAttribute('cx',cx); el.setAttribute('cy',cy); el.setAttribute('r','3.5'); el.setAttribute('class','fxspark'); }
+      else { el=document.createElement('i'); el.className='fxspark'; el.style.left=cx+'px'; el.style.top=cy+'px'; }
+      el.style.setProperty('--dx',dx+'px'); el.style.setProperty('--dy',dy+'px'); host.appendChild(el); setTimeout(()=>el.remove(),420); } },
+  // A bright dot runs along the real arrow(s) into the new tile, then the tile glows and throws sparks.
+  pulse(k){ const [t,id]=k.split(':'), svg=$('map'); if(!svg) return;
+    const tile=svg.querySelector(t==='n'?`.node[data-n="${id}"]`:`.elab[data-e="${id}"]`); if(!tile) return;
+    const land=()=>{ if(!tile.isConnected) return; tile.classList.remove('fxglow'); void tile.getBBox(); tile.classList.add('fxglow');
+      const r=tile.querySelector('rect'), x=+r.getAttribute('x')+r.getAttribute('width')/2, y=+r.getAttribute('y')+r.getAttribute('height')/2; this.sparks(tile,x,y,true); };
+    if(RM) return land();
+    const edges=t==='e'?[E[id]]:Object.values(E).filter(e=>e.to===id&&RANK[e.tier]<=RANK[G.tier]&&!e.o.deco).slice(0,3);
+    if(!edges.length) return land();
+    const DUR=300; let landed=false;
+    edges.forEach(e=>{ const g=edgeGeom(e).pts, p=document.createElementNS('http://www.w3.org/2000/svg','path'), dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      p.setAttribute('d','M'+g.map(q=>q.join(',')).join(' L')); p.setAttribute('fill','none'); p.setAttribute('stroke','none');
+      dot.setAttribute('r','5'); dot.setAttribute('class','fxdot'); svg.appendChild(p); svg.appendChild(dot);
+      const L=p.getTotalLength(), t0=performance.now();
+      const step=now=>{ if(!dot.isConnected) return; const f=Math.min(1,(now-t0)/DUR), e2=1-Math.pow(1-f,2), pt=p.getPointAtLength(L*e2);
+        dot.setAttribute('cx',pt.x); dot.setAttribute('cy',pt.y);
+        if(f<1) requestAnimationFrame(step); else { dot.remove(); p.remove(); if(!landed){landed=true; land();} } };
+      requestAnimationFrame(step); }); },
+  bestId(){ if(!G) return null; if(G.mode==='build') return G.lv&&G.lv.id!=='weak'?G.lv.id:null; return /^(block|name|sort)$/.test(G.mode)?G.mode:null; },
+  // "Your best" beside the progress counter, captured once when the level starts so the finish screen can compare.
+  bestTag(){ const id=this.bestId(); if(!id) return; if(G.prevBest===undefined) G.prevBest=id in S.best?S.best[id]:null;
+    if($('fxBest')||$('result')||G.prevBest==null) return; const bar=document.querySelector('#view .panel .bar'), sp=bar&&bar.querySelector('.sp'); if(!sp) return;
+    const s=document.createElement('span'); s.id='fxBest'; s.className='fxbest'; s.innerHTML=`Your best: ${G.prevBest}% <span class="stars">${starStr(starsOf(G.prevBest))}</span>`; sp.after(s); },
+  chip(){ this.bestTag(); const old=$('fxStreak'); if(old) old.remove();
+    if(this.streak<3||!G||!/^(build|block|name|sort)$/.test(G.mode)||$('result')) return;
+    const bar=document.querySelector('#view .panel .bar'), sp=bar&&bar.querySelector('.sp'); if(!sp) return;
+    const s=document.createElement('span'); s.id='fxStreak'; s.className='fxchip'+(this.streak>=10?' hot':this.streak>=5?' warm':'');
+    s.textContent=(this.streak>=5?'🔥 ':'')+'×'+this.streak+' in a row'; if(!RM&&performance.now()-(this.bumpAt||0)<80) s.classList.add('bump'); s.setAttribute('aria-label',this.streak+' correct in a row'); sp.after(s); },
+  // ok: true = correct, false = miss. k: map key ('n:id' or 'e:id') of the tile just answered, in Build only.
+  // Call right after the render that shows the result.
+  hit(ok,k){ const step=this.streak; this.streak=ok?this.streak+1:0; if(ok) this.bell(step); else this.tok();
+    if(ok) this.bumpAt=performance.now(); this.chip();
+    if(RM) return; const fb=$('fb'); if(fb){fb.classList.remove('fxok','fxno'); void fb.offsetWidth; fb.classList.add(ok?'fxok':'fxno');}
+    if(ok&&k) this.pulse(k); else if(ok&&fb){ const rg=document.createRange(); rg.selectNodeContents(fb); this.sparks(fb,Math.min(fb.clientWidth-10,rg.getBoundingClientRect().width+14),fb.offsetHeight/2,false); } },
+  // Level finished: chord, and on a map the tiles light up in order from cholesterol outward (click the map to skip).
+  done(pct){ const m=$('map'); if(m&&!RM) m.classList.add('fxcascade');
+    const res=$('result'), id=this.bestId(), prev=G?G.prevBest:undefined;
+    if(res&&id&&pct!=null){ const n=starsOf(pct), pb=prev!=null&&pct>prev, first=prev==null;
+      const box=document.createElement('div'); box.className='fxresult';
+      box.innerHTML=`<span class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<b class="${i<n?'':'off'}" style="animation-delay:${i*130}ms">★</b>`).join('')}</span>`
+        +(pb?`<span class="fxpb" id="fxPB">New personal best! ${pct}% (was ${prev}%)</span>`:first?`<span class="fxbest">First score recorded: ${pct}%</span>`:`<span class="fxbest">Your best: ${Math.max(prev,pct)}%</span>`)
+        +`<span class="fxbest">★ ${STAR_CUT[0]}% · ★★ ${STAR_CUT[1]}% · ★★★ ${STAR_CUT[2]}% first-try</span>`;
+      res.after(box);
+      if(pb){ this.fanfare(); const b=$('fxPB'); if(b) setTimeout(()=>this.sparks(b,b.offsetWidth/2,b.offsetHeight/2,false),350); return; } }
+    this.chord(); },
+  // Personal best: the level chord followed by a higher octave answer, about 1 s.
+  fanfare(){ this.chord(); const c=this.ready(); if(!c) return; const t=c.currentTime+0.4; [7,12,16,19].forEach((s,i)=>this.strike(c,523.25*Math.pow(2,s/12),t+i*0.06,0.7)); }
+};
 // Zone bands: [zone, label, col0, row0, col1, row1, tier]
 const BANDS=[['c','COMMON EARLY STEPS',0,0,0,2,'core'],['g','ZONA GLOMERULOSA',0,3,0,6,'core'],['f','ZONA FASCICULATA',1,1,1,4,'core'],
  ['r','ZONA RETICULARIS + PERIPHERAL ANDROGENS',3,1,5,2,'core'],['f','',2,3,2,4,'adv'],['o','11-OXO ANDROGENS',3,3,4,5,'adv'],['x','BACKDOOR PATHWAY',1,6,4,6,'adv'],['e','ESTROGENS',6,1,6,3,'sex']];
@@ -660,12 +800,12 @@ function streakDays(){const days=S.days||{}; let n=0; const d=new Date(); if(!da
 function mastery(){const keys=Object.values(N).map(n=>'n:'+n.id).concat(Object.values(E).filter(e=>!e.o.deco).map(e=>'e:'+e.id));
   const ok=keys.filter(k=>{const it=S.items[k]; return it&&it.streak>=1&&!isWeak(k);}).length; return Math.round(100*ok/keys.length);}
 function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.keys(S.items).filter(isWeak).length;
-  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map mastery</span>`;
+  el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map recalled</span>`;
   document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme'; renderAcct();}
 function home(){
   G=null; renderHeader();
   const weak=Object.keys(S.items).filter(isWeak);
-  const best=id=>id in S.best?`<i>Best ${S.best[id]}%</i>`:'<i>Not played</i>';
+  const best=id=>id in S.best?`<i>Best ${S.best[id]}% <span class="stars" aria-label="${starsOf(S.best[id])} of 3 stars">${starStr(starsOf(S.best[id]))}</span></i>`:'<i>Not played</i>';
   const pct=id=>id in S.best?S.best[id]:null;
   const modeCard=(m,t,d)=>`<button class="lvl" data-mode="${m}"><div class="top">${ring(pct(m))}</div><b>${t}</b><span>${d}</span>${best(m)}</button>`;
   $('view').innerHTML=`
@@ -677,6 +817,7 @@ function home(){
    <h2>Reference and review</h2>
    <div class="grid">
     <button class="lvl" data-mode="study"><div class="top"><span style="font-size:30px;margin:0">🧭</span></div><b>Explore the map</b><span>The full map with every label. Click a steroid for its structure, or an enzyme for the carbon it modifies.</span><i>Open book</i></button>
+    <button class="lvl" data-mode="mastery"><div class="top"><span style="font-size:30px;margin:0">🗺️</span></div><b>Your mastery map</b><span>Every steroid and enzyme, filled in by how many separate days you have recalled it correctly.</span><i>${masteryCount().m} of ${masteryCount().n} mastered</i></button>
     <button class="lvl" data-mode="weak"><div class="top"><span style="font-size:30px;margin:0">🎯</span></div><b>Drill weak spots</b><span>Typed recall of only the map items you have missed.</span><i>${weak.filter(k=>/^[ne]:/.test(k)).length} map items due</i></button>
    </div>
    <div class="weak" style="margin-top:10px">${weak.length?'Currently weak: '+weak.map(labelOf).join(', '):'No misses recorded yet.'}
@@ -690,6 +831,19 @@ function labelOf(k){const [t,id]=k.split(':');
   if(t==='e') return E[id]?`${N[E[id].from].label} → ${N[E[id].to].label}`:id;
   if(t==='d'){const d=DIS.find(x=>x.id===id); return d?d.name:id;}
   const c=CARDS.find(x=>x.id===id); return c?c.name:id;}
+
+/* ================= MASTERY MAP ================= */
+const MKEYS=()=>Object.values(N).map(n=>'n:'+n.id).concat(Object.values(E).filter(e=>!e.o.deco).map(e=>'e:'+e.id));
+function masteryCount(){const ks=MKEYS(); return {m:ks.filter(k=>mlevel(k)===3).length,n:ks.length};}
+function startMastery(){G={mode:'mastery'}; renderMastery();}
+function renderMastery(){
+  const c=masteryCount(), lv=[0,1,2,3].map(l=>MKEYS().filter(k=>mlevel(k)===l).length);
+  const st={node:id=>({text:N[id].label,cls:'mlv'+mlevel('n:'+id)+(mlevel('n:'+id)===3?' lit':'')}),edge:id=>({text:ELAB(id),cls:'mlv'+mlevel('e:'+id)})};
+  $('view').innerHTML=`<div class="panel"><div class="bar"><div class="prompt" id="prompt">Your mastery map</div><span class="sp"></span><span class="sub"><b>${c.m}</b> of ${c.n} mastered</span></div>
+   <div class="sub" style="margin-top:4px">A tile fills in each time you recall it correctly on a new day, in any game. Three separate days masters it. Spacing your practice over days is what makes it stick, so a tile cannot be mastered in one sitting. A tile you miss drops back until you get it right again.</div>
+   <div class="mkey"><span><i class="m0"></i>Not yet (${lv[0]})</span><span><i class="m1"></i>1 day (${lv[1]})</span><span><i class="m2"></i>2 days (${lv[2]})</span><span><i class="m3"></i>Mastered (${lv[3]})</span></div></div>
+   <div class="mapbox">${mapSVG('adv',st)}</div>`;
+}
 
 /* ================= BUILD GAME ================= */
 const NODE_ORDER=['chol','preg','p17','dhea','prog','ohp','a4','t','dht','doc','s','b','f','b18','aldo'];
@@ -758,6 +912,7 @@ function answerBuild(val,isChip){
     else G.fb=['bad',hint+` (${3-G.tries[k]} ${3-G.tries[k]===1?'try':'tries'} left)`];
   }
   renderBuild();
+  FX.hit(ok, ok?k:null);
 }
 function revealBuild(){const k=G.active,[t,id]=k.split(':'); if(!G.tries[k]) rec(k,false); G.tries[k]=3; G.done[k]='rev'; G.card=k;
   G.fb=['warn','Answer: '+esc(t==='n'?N[id].name:E[id].acc.map(x=>ENZ[x][1]).join('  or  '))]; nextActive(); renderBuild();}
@@ -770,6 +925,7 @@ function finishBuild(){
    <div class="explain">${missed.length?'Missed, outlined in amber below: '+missed.map(labelOf).map(esc).join(', ')+'. They are queued in Drill weak spots.':'Clean run. Move up a level, or come back tomorrow and do it again: spacing is what makes it stick.'}</div>
    <div class="bar" style="margin-top:10px"><button class="primary" id="btnAgain">Again</button><button id="btnHome2">Home</button></div></div>
    <div class="mapbox">${mapSVG(G.tier,addFlow(st,()=>1))}</div>${legend()}`;
+  FX.done(G.lv.id==='weak'?null:pct);
 }
 
 /* ================= BLOCK THE ENZYME ================= */
@@ -809,11 +965,11 @@ function checkBlock(){
   const d=G.order[G.i]; G.ph={mc:$('mc').value,xx:$('xx').value,xy:$('xy').value};
   let wrong=0; CORE_IDS.forEach(id=>{const ex=expected(d,id), m=G.marks[id]; if(!markOK(ex,m)) wrong++;}); const nw=wrong;
   const ck={mc:G.ph.mc===d.mc,xx:G.ph.xx===d.xx,xy:[].concat(d.xy).includes(G.ph.xy)}; ['mc','xx','xy'].forEach(k=>{if(!ck[k]) wrong++;});
-  ck.wrong=wrong; ck.nw=nw; ck.pw=wrong-nw; G.checked=ck; if(!wrong) G.clean++; rec('d:'+d.id,!wrong); renderBlock();
+  ck.wrong=wrong; ck.nw=nw; ck.pw=wrong-nw; G.checked=ck; if(!wrong) G.clean++; rec('d:'+d.id,!wrong); renderBlock(); FX.hit(!wrong);
 }
 function nextBlock(){G.i++; G.marks={}; G.ph=null; G.checked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('block',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} deficiencies fully correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="block">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} deficiencies fully correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="block">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(pct); return;}
   renderBlock();}
 
 /* ================= NAME THE DEFECT ================= */
@@ -834,10 +990,11 @@ function answerName(val,reveal){
     if(reveal||G.tries>=2) G.shown=['warn','Answer: '+esc(c.name)];
     else G.fb=['bad','No. One more try.']; }
   renderName();
+  if(!reveal) FX.hit(!!(G.shown&&G.shown[0]==='good'));
 }
 function nextName(){G.i++; G.tries=0; G.shown=null; G.fb=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('name',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} first-try (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="name">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} first-try (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="name">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(pct); return;}
   renderName();}
 
 /* ================= SORT IT ================= */
@@ -850,12 +1007,12 @@ function renderSort(){const c=G.order[G.i];
   $('view').innerHTML=`<div class="panel"><div class="bar"><div class="prompt" id="prompt">${esc(c.q)}</div><span class="sp"></span><span class="sub">${G.i+1} / ${G.order.length}</span></div>
    <div class="chips">${c.opts.map(o=>`<button class="chip" data-opt="${esc(o)}" ${G.picked?'disabled':''} style="${G.picked&&c.ans.includes(o)?'border-color:var(--good);font-weight:700':G.picked===o?'border-color:var(--bad)':''}">${esc(o)}</button>`).join('')}</div>
    ${G.picked?`<div class="fb ${c.ans.includes(G.picked)?'good':'bad'}" id="fb">${c.ans.includes(G.picked)?'Correct.'+(c.ans.length>1?' Either '+esc(c.ans.join(' or '))+' is accepted.':''):'Answer: '+esc(c.ans.join(' or '))}</div><div class="bar" style="margin-top:8px"><button class="primary" id="btnNextS">${G.i+1<G.order.length?'Next':'Finish'}</button></div>`:''}</div>`;}
-function answerSort(o){const c=G.order[G.i]; G.picked=o; const ok=c.ans.includes(o); if(ok) G.clean++; rec(c.key,ok); renderSort();}
+function answerSort(o){const c=G.order[G.i]; G.picked=o; const ok=c.ans.includes(o); if(ok) G.clean++; rec(c.key,ok); renderSort(); FX.hit(ok);}
 function nextSort(){G.i++; G.picked=null;
   if(G.i>=G.order.length){const pct=Math.round(100*G.clean/G.order.length); setBest('sort',pct);
-    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="sort">Again</button><button id="btnHome2">Home</button></div></div>`; return;}
+    $('view').innerHTML=`<div class="panel"><div class="prompt" id="result">${G.clean} of ${G.order.length} correct (${pct}%)</div><div class="bar" style="margin-top:10px"><button class="primary" data-mode="sort">Again</button><button id="btnHome2">Home</button></div></div>`; FX.done(pct); return;}
   renderSort();}
-function rerender(){ if(!G) return; if(G.mode==='build') renderBuild(true); else if(G.mode==='study') renderStudy();
+function rerender(){ if(!G) return; if(G.mode==='build') renderBuild(true); else if(G.mode==='study') renderStudy(); else if(G.mode==='mastery') renderMastery();
   else if(G.mode==='block'&&G.i<G.order.length){ if(!G.checked&&$('mc')) G.ph={mc:$('mc').value,xx:$('xx').value,xy:$('xy').value}; renderBlock(); } }
 
 /* ================= ACCOUNTS AND CLOUD SAVE ================= */
@@ -949,7 +1106,10 @@ document.addEventListener('click',ev=>{
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
   if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
-  const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort})[md.dataset.mode]();
+  const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort,mastery:startMastery})[md.dataset.mode]();
+  if(q('#btnSound')) return FX.toggle();
+  { const m=q('#map.fxcascade'); if(m){ m.classList.remove('fxcascade'); m.querySelectorAll('.node.lit').forEach(n=>n.style.animation='none'); } }
+  if(q('[data-lvl]')||q('[data-mode]')||q('#btnHome')||q('#btnHome2')||q('#btnAgain')) FX.reset();
   if(q('#btnTheme')){S.theme=S.theme==='light'?'dark':'light'; S.themeSet=true; save(); return renderHeader();}
   if(q('#btnNames')){S.names=S.names==='common'?'gene':'common'; save(); return rerender();}
   if(!G) return;
@@ -982,6 +1142,7 @@ document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter'||!G) return;
 });
 if(!canPersist) $('note').innerHTML='<div class="note">This browser is blocking local storage for this page, so scores and weak spots will not be saved between visits.</div>';
 window.ST={Study,mergeState,cleanState,loadState,hasProgress,validKey,get Cloud(){return Cloud;},get KEYA(){return KEYA;},klassAns,klassText,LOCNAME,streakDays,mastery,todayKey,markOK,FULL,COMMON,LOC,KLASS,klassOf,ELAB,F,ACT,diffKeys,N,E,ENZ,DIS,CARDS,LEVELS,NODE_KEYS,ENZ_KEYS,norm,matchNode,matchEdge,matchCard,expected,get G(){return G;},get S(){return S;}};
+FX.init();
 home();
 Study.start();
 Cloud.init();
