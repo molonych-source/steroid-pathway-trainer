@@ -23,5 +23,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .
+      # The publish step looks up the upload straight away and has failed to find it
+      # when the upload is larger. Give GitHub a moment to register it.
+      - name: Wait for the upload to register
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v5
