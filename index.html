@@ -47,8 +47,8 @@ button:active{transform:scale(.97)}
 button.primary{background:var(--accent);color:#06121c;border-color:var(--accent);font-weight:700}
 :root[data-theme="light"] button.primary{color:#fff}
 button.ghost{background:transparent;color:var(--muted);font-size:13px}
-a.helpLink{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px}
-a.helpLink:hover{border-color:var(--accent)}
+a.helpLink{font-size:13px;font-weight:650;color:var(--accent);text-decoration:none;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1.5px solid var(--accent);border-radius:9px;padding:7px 12px}
+a.helpLink:hover{background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .lvl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;display:block;width:100%;position:relative;overflow:hidden}
 .lvl:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -78,6 +78,12 @@ a.helpLink:hover{border-color:var(--accent)}
 .studyCodeIn{display:inline-flex;align-items:center;gap:6px}
 .studyIn{width:5.2em;text-align:center;font:600 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
 .note{background:var(--chip);border-left:3px solid var(--warn);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
+/* Study box: set apart from the rest of the page so participants notice it and keep their code */
+.note.study{background:color-mix(in srgb,var(--accent) 10%,var(--panel));border:2px solid var(--accent);border-left-width:6px;padding:14px 16px;border-radius:12px;font-size:14px;box-shadow:0 2px 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+.note.study>b:first-child{font-size:15px}
+.studyCodeBig{font:800 18px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;padding:2px 10px;border-radius:8px;background:var(--panel);border:1.5px solid var(--accent);color:var(--ink)}
+.studyPhoto{margin:12px 0 6px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--warn) 22%,var(--panel));border:2px solid var(--warn);font-size:16px;color:var(--ink)}
+.studyPhoto span{font-size:20px;vertical-align:-2px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .legend u{text-decoration:none;font-weight:700;color:var(--ink);margin-right:2px}
@@ -591,14 +597,14 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
   onInput(el){const a=$('studyInA'), b=$('studyInB'); if(!a||!b) return; const v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(el===a&&v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); b.focus(); return; }
     el.value=v.slice(0,4); if(el===a&&v.length===4) b.focus(); },
-  box(){ if(this.ask) return `<div class="note" id="studyBox"><b>Research study</b><div class="studyChoice">`+
+  box(){ if(this.ask) return `<div class="note study" id="studyBox"><b>Research study</b><div class="studyChoice">`+
       `<div class="studyOpt" id="studyOptNew"><div class="studyOptT">I am new to the study</div><div class="sub">Start here the first time. You get a new code and a blank record.</div><button class="primary" id="btnStudyNew">Get a new study code</button></div>`+
       `<div class="studyOr" aria-hidden="true">or</div>`+
       `<div class="studyOpt" id="studyOptBack"><div class="studyOptT">I already have a study code</div><div class="sub">Enter it to pick up where you left off, on any device.</div>${this.joinForm('Continue with my code')}<div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div></div>`+
       `</div><div class="sub">No account, name or email is needed. The code is the only key to your study record.</div></div>`;
     const o=this.on?this.read():null; if(!o) return '';
-    return `<div class="note" id="studyBox"><b>Research study</b> · code <b id="studyCode">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
-      `<div class="sub"><b>Take a picture of this code with your phone now.</b> It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
+    return `<div class="note study" id="studyBox"><b>Research study</b> · code <b id="studyCode" class="studyCodeBig">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
+      `<div class="studyPhoto" role="note"><span aria-hidden="true">📸</span> <b>Take a picture of this code with your phone now.</b></div><div class="sub">It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
       (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm('Use this code')} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div>`
                 :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">Leave the study on this browser</button></div>`)+`</div>`;},
   // Called once the whole script has loaded (the server address is defined further down).
@@ -627,7 +633,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.15-fx3';
+const APP_VERSION='2026.12.15-fx4';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
