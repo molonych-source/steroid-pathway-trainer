@@ -210,12 +210,11 @@ footer{margin-top:28px;color:var(--muted);font-size:11.5px;line-height:1.5;opaci
 <header>
   <div><h1>Steroid <em>Pathway</em> Trainer</h1><div class="sub">Rebuild adrenal steroidogenesis from memory, then break it one enzyme at a time.</div></div>
   <div class="stats" id="stats"></div>
-  <div class="bar"><span id="acct" class="bar"></span><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnSound" aria-pressed="false" title="Sound effects">🔇 Sound off</button><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
+  <div class="bar"><a class="helpLink" id="lnkHelp" href="tutorial.html">How to use</a><button class="ghost" id="btnSound" aria-pressed="false" title="Sound effects">🔇 Sound off</button><button class="ghost" id="btnTheme">Light theme</button><button id="btnHome">Home</button></div>
 </header>
-<div id="authbox"></div>
 <div id="note"></div>
 <div id="view"></div>
-<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. <span id="footStore">Progress is stored in this browser, and in your account if you sign in.</span> This is a study aid for clinicians and trainees, not clinical guidance. <span id="footAcct">An account stores your email address, the basic profile Google shares if you sign in with Google, and your game progress.</span> <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a> · <span class="ver" id="appVer"></span></footer>
+<footer>Estrogens, androstenediol, steroid classes with carbon counts and enzyme locations follow the Wikimedia Commons diagram File:Steroidogenesis.svg. Structures on the molecule cards: molecular formula and functional groups of the original 27 steroids, and molecular formula of the 4 added later, matched PubChem records on 2026-11-10. Independent source audit 2026-11-10 (Endotext, four Zotero reviews, Wikipedia diagram). Kept by decision after that audit: steroids downstream of a complete block are scored low by pathway logic even where no source lists them; the genitalia answers for isolated 17,20-lyase deficiency are inferred from the low androgens; and its normal cortisol and aldosterone are tested as unchanged. Block-round estrogen and androstenediol scoring: Endotext; Sarafoglou 2023, Al Alawi 2019, Cavarzere 2025 and Gurpinar Tosun 2024 (Zotero library); Blackett 1996 (PMID 15251547). PubMed cross-check 2026-11-10 (abstract level): PMID 21051590, 26960203, 38885296, 18821019, 21084398, 21802064, 16959841, 27626911, 24372086, 33123976. Fact source: Endotext, Congenital Adrenal Hyperplasia (Speiser &amp; White, updated January 20, 2026), Table 1 and Figure 1, plus the Androgen Biosynthesis sheet in the vault. The map layout never changes between levels, on purpose: position is part of the memory. <span id="footStore">Progress is stored only in this browser.</span> This is a study aid for clinicians and trainees, not clinical guidance. <a href="https://molonych-source.github.io/steroid-pathway-trainer/privacy.html">Privacy</a> · <a href="tutorial.html">How to use the trainer</a> · <span class="ver" id="appVer"></span></footer>
 </div>
 <script>
 'use strict';
@@ -485,8 +484,7 @@ const $=id=>document.getElementById(id);
 
 /* ================= PERSISTENCE ================= */
 const KEY='steroidPathwayTrainer.v1';
-let KEYA=KEY;   // active storage key: the guest key, or one key per signed-in account
-let Cloud=null; // account + cloud-save adapter, assigned further down
+let KEYA=KEY;   // active storage key: the guest key, or one key per study code
 const BEST_IDS=new Set(LEVELS.map(l=>l.id).concat(['block','name','sort']));
 // Total score = sum of the high score in each level and CAH mode. Ranks are cosmetic; nothing new is stored.
 // Thresholds were set against the maximum possible total (about 56,200 points).
@@ -529,7 +527,7 @@ let S=Object.assign({names:'gene',theme:'light'},loadState(KEY));
 let canPersist=(function(){try{localStorage.setItem(KEY+'.p','1');const ok=localStorage.getItem(KEY+'.p')==='1';localStorage.removeItem(KEY+'.p');return ok;}catch(e){return false;}})();
 if(!S.themeSet) S.theme='light'; // light is the default unless the player has picked a theme
 function saveLocal(){ if(!canPersist) return; try{localStorage.setItem(KEYA,JSON.stringify(S));}catch(e){canPersist=false;} }
-function save(){ saveLocal(); if(Cloud) Cloud.schedule(); Study.progress(); }
+function save(){ saveLocal(); Study.progress(); }
 function rec(key,ok){const it=S.items[key]=S.items[key]||{seen:0,miss:0,streak:0,d:0,ld:0};
   it.seen++; if(ok){it.streak++; const dn=dayNum(); if(it.ld!==dn){it.d=(it.d||0)+1; it.ld=dn;}} else {it.miss++; it.streak=0;}
   S.days=S.days||{}; const tk=todayKey(); S.days[tk]=(S.days[tk]||0)+1; save(); renderHeader();}
@@ -546,14 +544,15 @@ const isWeak=k=>{const it=S.items[k]; return !!it && it.miss>0 && it.streak<2;};
 function setBest(id,pct){ if(!(id in S.best) || pct>S.best[id]) S.best[id]=pct; save(); }
 
 /* ================= RESEARCH STUDY (opt-in: open the site with ?study=1) ================= */
-// A participant has no account. A random code is the only key to a study record on the server (table steroid_study, see
-// supabase_study_setup.sql): game progress, and active seconds per day. Typing the code into another browser loads the same record.
-// No name or email is attached, and the calls below never carry a signed-in session. Kept under its own local key, untouched by Reset progress.
+// A participant has no account. A random code is the only key to a study record on the study server (see server/README.md):
+// game progress, and active seconds per day. Typing the code into another browser loads the same record.
+// No name or email is attached. Kept under its own local key, untouched by Reset progress.
 // Active means the tab is visible and there was a click, key, scroll, touch or pointer move in the last 90 seconds.
 // Each browser counts its own seconds per day under a random device id and reports its running totals; the server keeps the largest
 // value per device and day. So a repeated or lost report cannot double-count, and two devices (or two tabs) add up.
 const STUDY_KEY=KEY+'.study', STUDY_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', STUDY_TICK=5, STUDY_IDLE=90000, STUDY_SYNC=60000;
 const STUDY_RE=/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, STUDY_DEV=/^[A-HJKMNP-Z2-9]{6}$/, STUDY_DAY=/^\d{4}-\d{2}-\d{2}$/;
+const STUDY_API='https://steroid-pathway-trainer.pedsendo.workers.dev';   // the study server; it answers only pages on this site's own address
 const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',msg:'',busy:false,dirty:false,dirtyP:false,timer:null,
   rand(n){const r=new Uint32Array(n); crypto.getRandomValues(r); let c=''; r.forEach(v=>{c+=STUDY_ABC[v%STUDY_ABC.length];}); return c;},
   days(d){const o={}; if(d&&typeof d==='object') Object.keys(d).forEach(k=>{if(STUDY_DAY.test(k)) o[k]=nat(d[k],86400);}); return o;},
@@ -568,7 +567,7 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     Object.keys(o.srv).forEach(dv=>{ if(dv!==o.dev) add(o.srv[dv]); }); add(o.days); return t;},
   secs(o){return Object.values(this.perDay(o)).reduce((a,b)=>a+b,0);},
   activeDays(o){const t=this.perDay(o); return Object.keys(t).filter(k=>t[k]>0).length;},
-  // A study record has its own progress store in this browser, apart from guest and account progress: a new code starts blank,
+  // A study record has its own progress store in this browser, apart from guest progress: a new code starts blank,
   // and whatever someone else played on a shared computer never leaks into it.
   useStore(o){ KEYA=KEY+'.s.'+o.code; S=Object.assign(loadState(KEYA),prefsOf(S)); },
   leave(){ try{localStorage.removeItem(STUDY_KEY);}catch(e){} this.mem=null; this.on=false; location.href=location.pathname; },
@@ -580,14 +579,14 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     const k=todayKey(); o.days[k]=Math.min(86400,(o.days[k]||0)+STUDY_TICK); this.write(o); this.dirty=true; this.show(o);},
   show(o){const m=$('studyMin'), d=$('studyDays'), s=$('studyStatus'); if(m) m.textContent=Math.floor(this.secs(o)/60); if(d) d.textContent=this.activeDays(o); if(s) s.textContent=this.statusText();},
   statusText(){return {saving:'saving…',saved:'saved to your study record',offline:'offline: kept in this browser, will be sent when you are back online'}[this.status]||'';},
-  // The server calls. A plain request with the site's public key only: never the signed-in session, so a study record cannot be tied to an account.
-  rpc(fn,args,keepalive){ if(window.__studyRpc) return window.__studyRpc(fn,args);
-    return fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:!!keepalive,headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})
+  // The server calls. A plain request that carries the study code and nothing that identifies the player.
+  rpc(fn,args,keepalive){
+    return fetch(STUDY_API+'/'+fn,{method:'POST',keepalive:!!keepalive,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
       .then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }); },
   // Take the server's answer: its seconds for every device, and for this device whichever count is larger.
   take(o,r){ if(!r||typeof r!=='object') return o; o.srv=this.srv(r.secs); const mine=o.srv[o.dev]||{};
     Object.keys(mine).forEach(k=>{o.days[k]=Math.max(o.days[k]||0,mine[k]);}); if(nat(r.since,1e15)) o.since=nat(r.since,1e15); return o;},
-  // Pull, merge, push: the same order as the account sync, so nothing a second device saved is overwritten.
+  // Pull, merge, push, so nothing a second device saved is overwritten.
   async sync(){ if(!this.on||this.busy) return; const o0=this.read(); if(!o0) return; this.busy=true; this.status='saving'; this.show(o0);
     const code=o0.code, wasP=this.dirtyP; this.dirty=this.dirtyP=false;
     try{ const server=await this.rpc('study_load',{p_code:code}); let changed=false;
@@ -610,7 +609,7 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
       if(!r){ this.busy=false; return say('No study record for '+code+'. Check the code. If you only just got it, open the trainer once on the first device while online.'); }
       const o=this.take({code,dev:cur?cur.dev:this.rand(6),since:Date.now(),days:cur?cur.days:{},srv:{}},r); this.write(o);
       this.useStore(o); S=Object.assign(mergeState(S,r.progress),prefsOf(S)); saveLocal();
-      this.on=true; this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); renderAcct(); this.sync(); }
+      this.on=true; this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); this.sync(); }
     catch(e){ this.busy=false; say('Could not reach the study server. Check your connection and try again.'); } },
   // The code is typed into two boxes of four, as it is printed: XXXX - XXXX.
   joinForm(label){const box=id=>`<input class="studyIn" id="${id}" maxlength="4" size="4" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="${id==='studyInA'?'First':'Last'} four characters of your study code">`;
@@ -630,9 +629,9 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
       `<div class="studyPhoto" role="note"><span aria-hidden="true">📸</span> <b>Take a picture of this code with your phone now.</b></div><div class="sub">It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
       (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm('Use this code')} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div>`
                 :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">Leave the study on this browser</button></div>`)+`</div>`;},
-  // Called once the whole script has loaded (the server address is defined further down).
+  // Called once the whole script has loaded.
   start(){ try{ const o=this.read(), want=new URLSearchParams(location.search).has('study'); this.on=!!o; this.ask=!o&&want; if(o) this.useStore(o); }catch(e){}
-    if(this.on){ this.dirty=this.dirtyP=true; this.sync(); } if(this.on||this.ask){ home(); renderAcct(); }
+    if(this.on){ this.dirty=this.dirtyP=true; this.sync(); } if(this.on||this.ask){ home(); }
     setInterval(()=>this.tick(),STUDY_TICK*1000); setInterval(()=>{ if(this.dirty) this.sync(); },STUDY_SYNC);
     addEventListener('online',()=>{ if(this.on&&this.dirty) this.sync(); }); }
 };
@@ -656,7 +655,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.15-fx6';
+const APP_VERSION='2026.12.30-cf1';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
@@ -878,11 +877,10 @@ function mastery(){const keys=Object.values(N).map(n=>'n:'+n.id).concat(Object.v
   const ok=keys.filter(k=>{const it=S.items[k]; return it&&it.streak>=1&&!isWeak(k);}).length; return Math.round(100*ok/keys.length);}
 function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.keys(S.items).filter(isWeak).length;
   el.innerHTML=`<span class="stat"><b id="stStreak">${streakDays()}</b>day streak</span><span class="stat"><b id="stWeak">${weak}</b>weak spots</span><span class="stat"><b id="stMastery">${mastery()}%</b>map recalled</span><span class="stat" title="${RANKS[rankIdx(totalPts())][1]}"><b id="stTotal">${totalPts().toLocaleString()}</b>total points</span>`;
-  document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme'; renderAcct();}
-// Footer storage note: in the research study there is no account, so describe the study record instead.
-function footStudy(){const a=$('footAcct'), b=$('footStore'); if(!a||!b||!(Study.on||Study.ask)) return;
-  b.textContent='In the research study you do not sign in.';
-  a.textContent='Your game progress and the minutes you actively use the site each day are saved only under your anonymous study code, with no name, email address or account attached.';}
+  document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme';}
+// Footer storage note: in the research study, describe the study record instead.
+function footStudy(){const b=$('footStore'); if(!b||!(Study.on||Study.ask)) return;
+  b.textContent='In the research study you do not sign in. Your game progress and the minutes you actively use the site each day are saved only under your anonymous study code, with no name, email address or account attached.';}
 function home(){
   G=null; renderHeader(); footStudy();
   const weak=Object.keys(S.items).filter(isWeak);
@@ -904,7 +902,6 @@ function home(){
    <div class="weak" style="margin-top:10px">${weak.length?'Currently weak: '+weak.map(labelOf).join(', '):'No misses recorded yet.'}
    &nbsp;<button class="ghost" id="btnReset">Reset progress</button></div>`;
   $('view').insertAdjacentHTML('afterbegin',Study.box());
-  if(Cloud&&Cloud.offer) $('view').insertAdjacentHTML('afterbegin','<div class="note" id="guestOffer">This browser has guest progress that is not in your account. <button id="btnGuestYes">Add it to my account</button> <button class="ghost" id="btnGuestNo">No thanks</button></div>');
 }
 function labelOf(k){const [t,id]=k.split(':');
   if(t==='l') return COMMON[id]+' location'; if(t==='k') return N[id]?N[id].label+' class':id;
@@ -1096,64 +1093,7 @@ function nextSort(){G.i++; G.picked=null;
 function rerender(){ if(!G) return; if(G.mode==='build') renderBuild(true); else if(G.mode==='study') renderStudy(); else if(G.mode==='mastery') renderMastery();
   else if(G.mode==='block'&&G.i<G.order.length){ if(!G.checked&&$('mc')) G.ph={mc:$('mc').value,xx:$('xx').value,xy:$('xy').value}; renderBlock(); } }
 
-/* ================= ACCOUNTS AND CLOUD SAVE ================= */
-// Optional. Guest play needs none of this and works offline from a file. Accounts are offered only when the page is served over https.
-const EMAIL_SIGNUP=false;   // false shows Google sign-in only. Set to true once the Supabase project has a mail service (custom SMTP) to bring back the email and password form, Create account and Forgot password; until then its emails cannot reach the public
-const SUPA_URL='https://zbvubrdyxozvbdmdbezx.supabase.co', SUPA_KEY='sb_publishable_prIg7nKQCiH-DhzAwUHVWA_WkA0Leal',   // this site's own Supabase project; the publishable key is meant to be public, row-level security does the protecting
-      SUPA_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.0', TABLE='steroid_progress';
-Cloud={client:null,uid:null,email:'',status:'',offer:false,timer:null,recovery:false,
-  eligible(){return !!window.__steroidClient||(!!SUPA_URL&&!!SUPA_KEY&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));},
-  init(){ if(!this.eligible()||!canPersist||Study.on||Study.ask) return Promise.resolve();   // a study browser has no account: its progress belongs to the study code
-    if(window.__steroidClient) return this.attach(window.__steroidClient);
-    return new Promise(res=>{const sc=document.createElement('script'); sc.src=SUPA_LIB;
-      sc.onload=()=>{try{this.attach(window.supabase.createClient(SUPA_URL,SUPA_KEY)).then(res,res);}catch(e){res();}}; sc.onerror=()=>res(); document.head.appendChild(sc);}); },
-  async attach(c){this.client=c;
-    c.auth.onAuthStateChange((evt,session)=>{ if(evt==='PASSWORD_RECOVERY'){this.recovery=true; openAuth();} this.apply(session); });
-    try{const r=await c.auth.getSession(); await this.apply(r&&r.data?r.data.session:null);}catch(e){} renderAcct();},
-  async apply(session){const u=session&&session.user?session.user:null, uid=u&&/^[A-Za-z0-9-]{8,64}$/.test(String(u.id))?String(u.id):null; if(uid===this.uid) return;
-    this.uid=uid; this.email=u&&uid?String(u.email||''):''; this.offer=false; clearTimeout(this.timer); const prefs=prefsOf(S);
-    if(!uid){KEYA=KEY; S=Object.assign(loadState(KEY),prefs); this.status=''; closeAuth(); home(); return;}
-    KEYA=KEY+'.u.'+uid; S=Object.assign(loadState(KEYA),prefs); closeAuth(); home();   // this account's own local copy, never the guest's or another account's
-    const server=await this.pull(); if(this.uid!==uid) return;
-    if(server){ S=Object.assign(mergeState(S,server),prefs);
-      const guest=loadState(KEY); let seen=null; try{seen=localStorage.getItem(KEYA+'.guest');}catch(e){}
-      if(hasProgress(guest)&&!seen){ if(!hasProgress(S)) this.importGuest(true); else this.offer=true; } }
-    saveLocal(); if(!G) home(); else renderHeader(); if(server) this.sync(); },
-  // Guest progress is copied into an account only when that account is empty, or when the player says yes.
-  importGuest(quiet){const g=loadState(KEY), prefs=prefsOf(S); S=Object.assign(mergeState(S,Object.assign({},g,{resetAt:S.resetAt||0})),prefs);
-    try{localStorage.setItem(KEYA+'.guest','1');}catch(e){} this.offer=false; saveLocal(); if(!quiet) this.sync();},
-  declineGuest(){try{localStorage.setItem(KEYA+'.guest','1');}catch(e){} this.offer=false;},
-  async pull(){try{const r=await this.client.from(TABLE).select('data').eq('user_id',this.uid).maybeSingle(); if(r.error){this.status='offline'; return null;} return cleanState(r.data?r.data.data:null);}catch(e){this.status='offline'; return null;}},
-  async sync(){ if(!this.uid||!this.client) return; const uid=this.uid; this.status='saving'; renderAcct();
-    try{const server=await this.pull(); if(this.uid!==uid) return; if(!server) throw new Error('offline');
-      S=Object.assign(mergeState(S,server),prefsOf(S)); saveLocal();
-      const r=await this.client.from(TABLE).upsert({user_id:uid,data:cleanState(S),updated_at:new Date().toISOString()},{onConflict:'user_id'}); if(r.error) throw r.error;
-      if(this.uid===uid) this.status='saved';}catch(e){ if(this.uid===uid) this.status='offline'; }
-    renderHeader(); },
-  schedule(){ if(!this.uid) return; clearTimeout(this.timer); this.timer=setTimeout(()=>this.sync(),1500); },
-  flush(){ clearTimeout(this.timer); return this.uid?this.sync():Promise.resolve(); }
-};
-function renderAcct(){const el=$('acct'); if(!el) return; if(!Cloud||!Cloud.client){el.innerHTML=''; return;}
-  const st={saving:'saving…',saved:'saved to account',offline:'offline, saved on this device'}[Cloud.status]||'';
-  el.innerHTML=Cloud.uid?`<span class="sub" id="acctWho">${esc(Cloud.email)}${st?' · '+st:''}</span><button class="ghost" id="btnSignOut">Sign out</button>`:(Study.on||Study.ask?'':`<button class="primary" id="btnAcct">Sign in to save progress</button>`);}   // a study participant is not offered an account: the study code saves their progress
-function openAuth(){const el=$('authbox'); if(!el||!Cloud.client) return; const rec=Cloud.recovery;
-  el.innerHTML=`<div class="panel" id="authpanel"><div class="bar"><div class="prompt">${rec?'Choose a new password':'Sign in to save your progress'}</div><span class="sp"></span><button class="ghost" id="btnAuthClose">${rec?'Cancel':'Play as guest'}</button></div>
-   <div class="sub">An account keeps your scores, streak and weak spots on every device. Only your email address and your game progress are stored.</div>
-   <div class="bar" style="margin-top:10px">${rec||!EMAIL_SIGNUP?'':'<input id="auEmail" type="email" autocomplete="email" placeholder="email address">'}${rec||EMAIL_SIGNUP?`<input id="auPass" type="password" autocomplete="${rec?'new-password':'current-password'}" placeholder="${rec?'new password':'password'}">`:''}
-   ${rec?'<button class="primary" data-au="newpw">Save new password</button>':(EMAIL_SIGNUP?'<button class="primary" data-au="in">Sign in</button><button data-au="up">Create account</button><button data-au="google">Continue with Google</button><button class="ghost" data-au="reset">Forgot password</button>':'<button class="primary" data-au="google">Continue with Google</button>')}</div>
-   ${rec?'':'<div class="sub" style="margin-top:8px">Google will say you are continuing to "'+new URL(SUPA_URL).host+'". That is the service that stores accounts for this site.</div>'}
-   <div class="fb" id="auMsg"></div></div>`; const f=$(rec?'auPass':'auEmail'); if(f) f.focus();}
-function closeAuth(){const el=$('authbox'); if(el) el.innerHTML='';}
-async function authDo(kind){const c=Cloud.client, email=(($('auEmail')||{}).value||'').trim(), pw=($('auPass')||{}).value||'', back=location.href.split('#')[0];
-  const msg=(t,cls)=>{const m=$('auMsg'); if(m){m.className='fb '+(cls||''); m.textContent=t;}};
-  try{ let r;
-    if(kind==='in'){ if(!email||!pw) return msg('Enter your email and password.','bad'); r=await c.auth.signInWithPassword({email,password:pw}); if(r.error) return msg(r.error.message,'bad'); }
-    else if(kind==='up'){ if(!email||pw.length<8) return msg('Enter your email and a password of at least 8 characters.','bad'); r=await c.auth.signUp({email,password:pw,options:{emailRedirectTo:back}}); if(r.error) return msg(r.error.message,'bad'); if(!(r.data&&r.data.session)) msg('Check your email for a confirmation link, then sign in.','good'); }
-    else if(kind==='google'){ r=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}}); if(r.error) msg(r.error.message,'bad'); }
-    else if(kind==='reset'){ if(!email) return msg('Enter your email address first.','bad'); r=await c.auth.resetPasswordForEmail(email,{redirectTo:back}); msg(r.error?r.error.message:'If that address has an account, a reset link is on its way.',r.error?'bad':'good'); }
-    else if(kind==='newpw'){ if(pw.length<8) return msg('Use at least 8 characters.','bad'); r=await c.auth.updateUser({password:pw}); if(r.error) return msg(r.error.message,'bad'); Cloud.recovery=false; closeAuth(); }
-  }catch(e){msg('Could not reach the sign-in service. You can keep playing as a guest.','bad');}}
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&Cloud.uid) Cloud.flush(); });
+/* ================= STUDY CODE BOXES ================= */
 document.addEventListener('keydown',ev=>{ const t=ev.target; if(!t.classList||!t.classList.contains('studyIn')) return;
   if(ev.key==='Enter'){ev.preventDefault(); Study.join(Study.typed());}
   else if(ev.key==='Backspace'&&t.id==='studyInB'&&!t.value){ const a=$('studyInA'); if(a){ev.preventDefault(); a.focus();} } });
@@ -1162,7 +1102,6 @@ document.addEventListener('input',ev=>{ const t=ev.target; if(t.classList&&t.cla
 document.addEventListener('paste',ev=>{ const t=ev.target, a=$('studyInA'), b=$('studyInB'); if(!t.classList||!t.classList.contains('studyIn')||!a||!b) return;
   const v=((ev.clipboardData||window.clipboardData).getData('text')||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(!v) return; ev.preventDefault();
   if(t===a||v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); (v.length>4?b:a).focus(); } else b.value=v.slice(0,4); });
-document.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&(ev.target.id==='auEmail'||ev.target.id==='auPass')){ev.preventDefault(); authDo(Cloud.recovery?'newpw':'in');} });
 
 /* ================= EVENTS ================= */
 function startWeak(){const keys=Object.keys(S.items).filter(k=>/^[ne]:/.test(k)&&isWeak(k));
@@ -1173,22 +1112,16 @@ document.addEventListener('click',ev=>{
   // Feedback effects: a click on the map skips the level-complete cascade; starting a level or going Home resets the streak.
   { const m=q('#map.fxcascade'); if(m){ m.classList.remove('fxcascade'); m.querySelectorAll('.node.lit').forEach(n=>n.style.animation='none'); } }
   if(q('[data-lvl]')||q('[data-mode]')||q('#btnHome')||q('#btnHome2')||q('#btnAgain')) FX.reset();
-  if(q('#btnAcct')) return openAuth();
-  if(q('#btnAuthClose')){Cloud.recovery=false; return closeAuth();}
-  if(q('#btnSignOut')){ Cloud.flush().then(()=>Cloud.client.auth.signOut()).catch(()=>{}); return; }
-  const au=q('[data-au]'); if(au){authDo(au.dataset.au); return;}
-  if(q('#btnGuestYes')){Cloud.importGuest(); return home();}
-  if(q('#btnGuestNo')){Cloud.declineGuest(); return home();}
   if(q('#btnHome')||q('#btnHome2')) return home();
   if(q('#btnStudyCopy')){ const o=Study.read(), b=$('btnStudyCopy'); if(!o) return;
     const t=`Code ${o.code}, ${Math.floor(Study.secs(o)/60)} active minutes, ${Study.activeDays(o)} active days`;
     Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{b.textContent='Copied';},()=>{b.textContent='Copy failed: select the code above';}); return; }
-  if(q('#btnStudyNew')){ Study.enroll(); home(); renderAcct(); Study.sync(); return; }
+  if(q('#btnStudyNew')){ Study.enroll(); home(); Study.sync(); return; }
   if(q('#btnStudyJoin')){ Study.join(Study.typed()); return; }
   if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyInA'); if(f) f.focus(); return; }
   if(q('#btnStudyLeave')){ if(confirm('Leave the study on this browser? Your study record stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
-  if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer'+(Cloud&&Cloud.uid?' in your account, on every device':'')+'?')){S={items:{},best:{},pts:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
+  if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer?')){S={items:{},best:{},pts:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
   const md=q('[data-mode]'); if(md) return ({block:startBlock,name:startName,weak:startWeak,study:startStudy,sort:startSort,mastery:startMastery})[md.dataset.mode]();
   if(q('#btnSound')) return FX.toggle();
@@ -1223,11 +1156,10 @@ document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter'||!G) return;
   const b=$('btnNextQ'); if(b){ev.preventDefault(); nextName();}
 });
 if(!canPersist) $('note').innerHTML='<div class="note">This browser is blocking local storage for this page, so scores and weak spots will not be saved between visits.</div>';
-window.ST={Study,mergeState,cleanState,loadState,hasProgress,validKey,get Cloud(){return Cloud;},get KEYA(){return KEYA;},klassAns,klassText,LOCNAME,streakDays,mastery,todayKey,markOK,FULL,COMMON,LOC,KLASS,klassOf,ELAB,F,ACT,diffKeys,N,E,ENZ,DIS,CARDS,LEVELS,NODE_KEYS,ENZ_KEYS,norm,matchNode,matchEdge,matchCard,expected,get G(){return G;},get S(){return S;}};
+window.ST={Study,mergeState,cleanState,loadState,hasProgress,validKey,get KEYA(){return KEYA;},klassAns,klassText,LOCNAME,streakDays,mastery,todayKey,markOK,FULL,COMMON,LOC,KLASS,klassOf,ELAB,F,ACT,diffKeys,N,E,ENZ,DIS,CARDS,LEVELS,NODE_KEYS,ENZ_KEYS,norm,matchNode,matchEdge,matchCard,expected,get G(){return G;},get S(){return S;}};
 FX.init();
 home();
 Study.start();
-Cloud.init();
 </script>
 </body>
 </html>

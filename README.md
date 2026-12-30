@@ -7,22 +7,19 @@ A study aid for clinicians and trainees. Not clinical guidance.
 
 ## What is here
 
-- `index.html`: the whole game. It has no build step and no dependencies for
-  guest play, and it works offline when opened as a file.
-- `supabase_setup.sql`: the one database table used for optional accounts, with
-  row-level security so each person can only read and write their own row.
-- `server/`: the study server for Cloudflare, not used by the page yet. See
-  `server/README.md`.
+- `index.html`: the whole game. It has no build step and no dependencies, and
+  it works offline when opened as a file.
+- `study.html`: the page research participants start from.
+- `server/`: the study server on Cloudflare. See `server/README.md`.
+- `supabase_setup.sql` and `supabase_study_setup.sql`: the earlier database,
+  which the page no longer uses. Kept until that project is retired.
 
-## Accounts
+## Saving
 
-Accounts are optional. Guests keep their progress in their own browser. Signing
-in saves progress to this site's own Supabase project, set by `SUPA_URL` and
-`SUPA_KEY` near the "ACCOUNTS AND CLOUD SAVE" section of `index.html`. The key
-there is a publishable key, which is meant to be public: row-level security in
-`supabase_setup.sql` is what keeps each person's row private.
-
-An account stores an email address and game progress only.
+There are no accounts. Progress stays in the player's own browser. Research
+participants get a random study code, and the page saves their progress and
+active time under it on the study server, at the address set by `STUDY_API` in
+`index.html`.
 
 ## Source of truth
 
@@ -33,8 +30,9 @@ it to GitHub Pages within a minute.
 - `assets/`: the logo as SVG and PNG.
 - `preview.png` and `icon-180.png`: the link preview card and home-screen icon.
 - `tools/make_images.py`: regenerates the logo, preview card and icon.
-- `tools/check_live.py`: smoke check of the published site, including that a
-  signed-out browser cannot read the progress table.
+- `tools/check_live.py`: check of the published site and its link to the study
+  server.
+- `tools/test_server.js`: tests the study server and the game on a local copy.
 - `googlea06cf89ef8c2e172.html`: proves site ownership to Google. Keep it.
 
 ## Sources
