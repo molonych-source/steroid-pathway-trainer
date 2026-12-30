@@ -1,0 +1,18 @@
+// Cloudflare settings for the study server (see server/README.md). The website itself stays on GitHub Pages.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "steroid-pathway-trainer", // must match the Worker's name in Cloudflare
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keep this off. Request logs can hold participants' connection details and may be stored outside the US.
+  "observability": { "enabled": false },
+  // The only website whose pages may use this server.
+  "vars": { "ALLOWED_ORIGIN": "https://molonych-source.github.io" },
+  "d1_databases": [{ "binding": "DB", "database_name": "steroid-pathway-study", "database_id": "d4f48a64-a2be-4ad7-bf14-e89ab5207cf7" }],
+  "ratelimits": [
+    { "name": "CODE_LIMIT", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "NEW_LIMIT", "namespace_id": "7102", "simple": { "limit": 60, "period": 60 } }
+  ]
+}
