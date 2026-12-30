@@ -4,6 +4,7 @@ const { chromium } = require("playwright");
 const { spawn, spawnSync } = require("child_process");
 const fs = require("fs"), http = require("http"), os = require("os"), path = require("path");
 const root = path.resolve(__dirname, ".."), PORT = 8797, SITE = 8798;
+const LIVE = "https://steroid-pathway-trainer.pedsendo.workers.dev"; // the address in the page; its requests are sent to the local copy
 const API = `http://localhost:${PORT}`, ORIGIN = `http://localhost:${SITE}`;
 const store = fs.mkdtempSync(path.join(os.tmpdir(), "study-server-"));
 const wrangler = path.join(root, "node_modules/wrangler/bin/wrangler.js");
@@ -69,12 +70,16 @@ const load = code => post("/study_load", { p_code: code });
     const pre = await fetch(API + "/study_save", { method: "OPTIONS", headers: { origin: "https://example.com", "access-control-request-method": "POST" } });
     check("other websites are not given permission", pre.headers.get("access-control-allow-origin") === ORIGIN);
 
-    // The real game page, with its server calls sent here.
-    browser = await chromium.launch(); const errors = [];
+    // The real game page, with its calls to the live server sent to the local copy instead.
+    browser = await chromium.launch(); const errors = [], outside = []; let offline = false;
     const open = async () => {
       const ctx = await browser.newContext(), page = await ctx.newPage(); page.on("pageerror", e => errors.push(e.message));
-      await page.route(u => !u.href.startsWith("http://localhost"), x => x.abort());
-      await page.addInitScript(api => { window.__studyRpc = (fn, args) => fetch(api + "/" + fn, { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(args) }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); }, API);
+      await page.route(u => !u.href.startsWith("http://localhost"), async x => {
+        const url = x.request().url();
+        if (!url.startsWith(LIVE + "/")) { outside.push(url); return x.abort(); }
+        if (offline) return x.abort();
+        await x.fulfill({ response: await x.fetch({ url: url.replace(LIVE, API) }) });
+      });
       await page.goto(ORIGIN + "/?study=1"); return { ctx, page };
     };
     const synced = p => p.waitForFunction(() => ST.Study.status === "saved" && !ST.Study.busy && !ST.Study.dirtyP, null, { timeout: 20000 });
@@ -92,9 +97,10 @@ const load = code => post("/study_load", { p_code: code });
     for (const d of [first, second]) await d.page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
     await second.page.waitForTimeout(1500); r = await load(code);
     check("game: both devices' time is recorded", Object.keys(r.j.secs).length === 2 && Object.values(r.j.secs).every(d => Object.values(d)[0] >= 5), r.j.secs);
-    await second.ctx.setOffline(true); await second.page.evaluate(() => ST.Study.sync());
+    offline = true; await second.page.evaluate(() => ST.Study.sync());
     check("game: lost connection is shown", await second.page.evaluate(() => ST.Study.status) === "offline");
-    await second.ctx.setOffline(false); await second.page.evaluate(() => ST.Study.sync()); await synced(second.page);
+    offline = false; await second.page.evaluate(() => ST.Study.sync()); await synced(second.page);
+    check("game: contacts nothing but the study server", outside.length === 0, outside);
     check("game: no page errors", errors.length === 0, errors);
 
     // The export the analysis will use.
