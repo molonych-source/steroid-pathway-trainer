@@ -11,6 +11,8 @@ A study aid for clinicians and trainees. Not clinical guidance.
   guest play, and it works offline when opened as a file.
 - `supabase_setup.sql`: the one database table used for optional accounts, with
   row-level security so each person can only read and write their own row.
+- `server/`: the study server for Cloudflare, not used by the page yet. See
+  `server/README.md`.
 
 ## Accounts
 
