@@ -1,3 +1,5 @@
+-- RETIRED December 30, 2026. The trainer no longer uses this database. Kept only as a record; do not run it.
+--
 -- Steroid Pathway Trainer: research study records, keyed by an anonymous code
 --
 -- For the trainer's own Supabase project. Do not run it in any other project.

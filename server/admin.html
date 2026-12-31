@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Steroid study admin</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12171d);--ink:light-dark(#16202c,#e8eef5);--muted:light-dark(#5a6676,#a5b1bf);--line:light-dark(#8b96a5,#5b6879);--accent:light-dark(#0b62ad,#6cb6f5);--on:light-dark(#fff,#0c1218);--bad:light-dark(#b3261e,#ff9d94)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:36px 0 4px}
+p{margin:0 0 12px}.hint{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+input,button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer}button.p{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+#key{flex:1 1 260px}.f{display:grid;gap:4px}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:16px 0}.ck input{min-height:0;width:20px;height:20px;margin:2px 0 0;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px}
+th,td{text-align:left;padding:12px 0;border-bottom:1px solid var(--line);font-weight:400}td{text-align:right;font-weight:700;font-size:1.15rem;white-space:nowrap;padding-left:16px}
+#msg{min-height:1.5em;margin:12px 0}#msg.bad{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Steroid study admin</h1>
+  <p class="hint">This page shows totals only. It never shows who has a code, or use by code while a group is still taking part.</p>
+  <form id="login" class="row"><input id="key" type="password" placeholder="Admin key" aria-label="Admin key" autocomplete="current-password" required><button class="p" id="open">Open</button></form>
+  <p id="msg" role="status"></p>
+  <div id="in" hidden>
+    <h2>Totals</h2>
+    <table><tbody>
+      <tr><th scope="row">Study codes created</th><td id="made"></td></tr>
+      <tr><th scope="row">Codes with any time in the game</th><td id="used"></td></tr>
+      <tr><th scope="row">Codes created in the last 28 days</th><td id="recent"></td></tr>
+    </tbody></table>
+    <p class="hint">A number from 1 to 4 appears as “fewer than 5”. Test codes are counted too.</p>
+    <button type="button" id="refresh">Refresh</button>
+    <h2>Download a closed group</h2>
+    <p>Choose the days on which the group's codes were created. The file lists each code with its active minutes, active days, and the number of map items answered correctly on two or more days, ready to match to the surveys.</p>
+    <form id="export">
+      <div class="row"><label class="f">First day<input type="date" id="from" required></label><label class="f">Last day<input type="date" id="to" required></label></div>
+      <p class="hint" id="limit" style="margin-top:8px"></p>
+      <label class="ck"><input type="checkbox" id="closed" required><span>Both surveys have closed for everyone who joined on these days.</span></label>
+      <button class="p" id="get">Download (CSV)</button>
+    </form>
+    <p class="hint" style="margin-top:12px">Save the file to University of Pittsburgh storage, then delete it from your Downloads folder.</p>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), WAIT_DAYS = 28;
+let key = sessionStorage.getItem("studyAdminKey") || "";
+const say = (t, bad) => { $("msg").textContent = t; $("msg").className = bad ? "bad" : ""; };
+async function api(path, body) {
+  const r = await fetch("/api/admin/" + path, { method: body ? "POST" : "GET", headers: { "x-admin-key": key, ...(body ? { "content-type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+}
+const run = async (button, job) => { button.disabled = true; say(""); try { await job(); } catch (e) { say(e.message || "Something went wrong.", true); } button.disabled = false; };
+// Days are the viewer's own calendar days. `plus` moves by whole days, also across a clock change.
+const startOf = (day, plus = 0) => { const [y, m, d] = day.split("-").map(Number); return new Date(y, m - 1, d + plus); };
+const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+async function load() {
+  const t = await api("totals");
+  for (const k of ["made", "used", "recent"]) $(k).textContent = t[k] === null ? "fewer than 5" : t[k];
+  const n = new Date(), last = new Date(n.getFullYear(), n.getMonth(), n.getDate() - WAIT_DAYS - 1);
+  $("from").max = $("to").max = iso(last);
+  $("limit").textContent = `Codes stay locked for ${WAIT_DAYS} days, so the latest day you can choose now is ${last.toLocaleDateString(undefined, { dateStyle: "long" })}.`;
+  sessionStorage.setItem("studyAdminKey", key); $("login").hidden = true; $("in").hidden = false;
+}
+$("login").onsubmit = e => { e.preventDefault(); key = $("key").value.trim(); run($("open"), load); };
+$("refresh").onclick = () => run($("refresh"), async () => { await load(); say("Up to date."); });
+$("export").onsubmit = e => { e.preventDefault(); run($("get"), async () => {
+  const { rows } = await api("export", { from: startOf($("from").value).toISOString(), to: startOf($("to").value, 1).toISOString(), closed: $("closed").checked });
+  if (!rows.length) return say("No codes were created on those days.");
+  const cols = ["code", "active_minutes", "active_days", "items_right_on_2_days"];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[cols, ...rows.map(r => cols.map(c => r[c]))].map(r => r.join(",")).join("\r\n") + "\r\n"], { type: "text/csv" }));
+  a.download = `steroid-study-usage-${$("from").value}-to-${$("to").value}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $("closed").checked = false; say("The file was downloaded.");
+}); };
+if (key) run($("open"), load);
+</script>
+</body>
+</html>
