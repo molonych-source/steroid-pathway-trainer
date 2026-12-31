@@ -1,5 +1,7 @@
-// Study server: loads and saves a study record by its code. It replaces the two Supabase functions study_load and
-// study_save, and takes and returns the same data. There is no way to list codes, and nothing about the visitor is stored.
+// Study server: loads and saves a study record by its code. Nothing about the visitor is stored. The game cannot list
+// codes. The admin page shows totals only, and gives minutes per code only for codes made at least 28 days ago.
+import ADMIN from "./admin.html";
+
 const CODE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, DEVICE = /^[A-HJKMNP-Z2-9]{6}$/, DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_BODY = 200_000, MAX_PROGRESS = 65_536; // characters; a finished game is a few thousand
 const MAX_RECORDS = 5000, MAX_DEVICES = 40, MAX_DAYS = 120;
@@ -67,6 +69,54 @@ async function save(env, code, body) {
   return [200, shape(...results.slice(-2))];
 }
 
+// ---- Admin page, for the principal investigator. The study promises that nobody can tell who took part, or look at
+// use by code before a group's surveys close. So the rules below are kept here on the server, not only on the page.
+const SMALL = 5, WAIT_DAYS = 28, DAY_MS = 86400000;
+const PAGE = {
+  "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+};
+
+async function sameKey(got, want) {
+  const digest = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([digest(got), digest(want)]);
+  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+// A number from 1 to 4 is never sent, because in a small group it could point to a person.
+const hideSmall = n => (n > 0 && n < SMALL ? null : n);
+
+async function totals(db) {
+  const r = await db.prepare(`SELECT COUNT(*) AS made, COALESCE(SUM(created_at >= ?1), 0) AS recent,
+      COALESCE(SUM(EXISTS (SELECT 1 FROM study_seconds s WHERE s.code = r.code AND s.seconds > 0)), 0) AS used FROM study_records r`)
+    .bind(new Date(Date.now() - WAIT_DAYS * DAY_MS).toISOString()).first();
+  return [200, { made: hideSmall(r.made), used: hideSmall(r.used), recent: hideSmall(r.recent) }];
+}
+
+async function exportMinutes(db, body) {
+  const from = Date.parse(body?.from), to = Date.parse(body?.to); // the codes made from `from` up to, not including, `to`
+  if (!(from < to)) return [400, { error: "Choose a first day and a last day, in that order." }];
+  if (body.closed !== true) return [400, { error: "Confirm that both surveys have closed for this group." }];
+  if (to > Date.now() - WAIT_DAYS * DAY_MS) return [403, { error: `Codes stay locked until ${WAIT_DAYS} days after they are made. Choose an earlier last day.` }];
+  // In code order, which is random, so the file does not show who joined first.
+  const { results } = await db.prepare(`SELECT m.code, m.active_minutes, m.active_days,
+      (SELECT COUNT(*) FROM json_each(r.progress, '$.items') i WHERE CASE WHEN i.type = 'object' THEN json_extract(i.value, '$.d') >= 2 END) AS items_right_on_2_days
+      FROM study_records r JOIN study_minutes m ON m.code = r.code WHERE r.created_at >= ?1 AND r.created_at < ?2 ORDER BY m.code`)
+    .bind(new Date(from).toISOString(), new Date(to).toISOString()).all();
+  return [200, { rows: results }];
+}
+
+async function admin(req, env, path) {
+  const want = env.ADMIN_KEY || "";
+  if (want.length < 20) return [503, { error: "The admin key is not set in Cloudflare yet, or is shorter than 20 characters." }];
+  if (!(await env.CODE_LIMIT.limit({ key: "admin" })).success) return [429, { error: "Too many tries. Wait a minute." }];
+  if (!await sameKey(req.headers.get("x-admin-key") || "", want)) return [401, { error: "That key is not right." }];
+  if (path === "/api/admin/totals" && req.method === "GET") return totals(env.DB);
+  if (path === "/api/admin/export" && req.method === "POST") return exportMinutes(env.DB, await readBody(req));
+  return [404, { error: "not found" }];
+}
+
 export default {
   async fetch(req, env) {
     const headers = {
@@ -76,6 +126,11 @@ export default {
     const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { ...headers, "content-type": "application/json" } });
     const path = new URL(req.url).pathname;
     if (path === "/" && req.method === "GET") return new Response("Steroid Pathway Trainer study server.\n", { headers });
+    if (path === "/admin" && req.method === "GET") return new Response(ADMIN, { headers: PAGE });
+    if (path.startsWith("/api/admin/")) {
+      delete headers["access-control-allow-origin"]; // only the admin page itself may read these answers
+      try { return reply(...await admin(req, env, path)); } catch { return reply(500, { error: "Something went wrong. Try again." }); }
+    }
     if (path !== "/study_load" && path !== "/study_save") return reply(404, { error: "not found" });
     // The browser asks permission first, and may remember the answer for a day.
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...headers, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });

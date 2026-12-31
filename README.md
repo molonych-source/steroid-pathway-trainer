@@ -10,9 +10,10 @@ A study aid for clinicians and trainees. Not clinical guidance.
 - `index.html`: the whole game. It has no build step and no dependencies, and
   it works offline when opened as a file.
 - `study.html`: the page research participants start from.
-- `server/`: the study server on Cloudflare. See `server/README.md`.
-- `supabase_setup.sql` and `supabase_study_setup.sql`: the earlier database,
-  which the page no longer uses. Kept until that project is retired.
+- `server/`: the study server on Cloudflare, with its admin page. See `server/README.md`.
+- `supabase_setup.sql` and `supabase_study_setup.sql`: retired December 30,
+  2026. Nothing here connects to that database any more; the files are kept
+  only as a record.
 
 ## Saving
 

@@ -6,6 +6,7 @@ const fs = require("fs"), http = require("http"), os = require("os"), path = req
 const root = path.resolve(__dirname, ".."), PORT = 8797, SITE = 8798;
 const LIVE = "https://steroid-pathway-trainer.pedsendo.workers.dev"; // the address in the page; its requests are sent to the local copy
 const API = `http://localhost:${PORT}`, ORIGIN = `http://localhost:${SITE}`;
+const KEY = "local-test-key-1234567890"; // for the private copy only
 const store = fs.mkdtempSync(path.join(os.tmpdir(), "study-server-"));
 const wrangler = path.join(root, "node_modules/wrangler/bin/wrangler.js");
 const env = { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" };
@@ -25,7 +26,7 @@ const load = code => post("/study_load", { p_code: code });
 
 (async () => {
   sql("--file", "server/schema.sql"); sql("--file", "server/schema.sql"); // twice: it must be safe to repeat
-  const server = spawn(process.execPath, [wrangler, "dev", "--local", "--port", PORT, "--persist-to", store, "--var", "ALLOWED_ORIGIN:" + ORIGIN], { cwd: root, env });
+  const server = spawn(process.execPath, [wrangler, "dev", "--local", "--port", PORT, "--persist-to", store, "--var", "ALLOWED_ORIGIN:" + ORIGIN, "--var", "ADMIN_KEY:" + KEY], { cwd: root, env });
   let log = ""; server.stdout.on("data", d => log += d); server.stderr.on("data", d => log += d);
   const site = http.createServer((q, s) => { s.setHeader("content-type", "text/html"); s.end(fs.readFileSync(path.join(root, "index.html"))); }).listen(SITE);
   let browser;
@@ -109,6 +110,38 @@ const load = code => post("/study_load", { p_code: code });
     const b = rows.find(x => x.code === "BBBB-3333"), g = rows.find(x => x.code === code);
     check("export: seconds, days and browsers add up", b.active_seconds === 110 + 50 + 20 + 86400 && b.active_minutes === 1443 && b.active_days === 3 && b.devices === 2, b);
     check("export: matches the game", g.active_seconds >= total && g.devices === 2, g);
+
+    // The admin page: totals only, small numbers hidden, and minutes per code only once a group has closed.
+    const ask = async (p, body, key = KEY) => { const r = await fetch(API + "/api/admin/" + p, { method: body ? "POST" : "GET", headers: { "x-admin-key": key }, body: body && JSON.stringify(body) }); return { status: r.status, j: await r.json(), headers: r.headers }; };
+    const made = rows.length, ago = n => new Date(Date.now() - n * 86400000).toISOString();
+    for (const bad of ["", "wrong", KEY + "x"]) check("admin: wrong key refused: " + bad, (await ask("totals", null, bad)).status === 401 && (await ask("export", { from: ago(90), to: ago(30), closed: true }, bad)).status === 401);
+    r = await ask("totals");
+    check("admin: totals are right", made >= 5 && r.j.made === made && r.j.recent === made && r.j.used === rows.filter(x => x.active_seconds > 0).length, [made, r.j]);
+    check("admin: totals carry nothing else", Object.keys(r.j).sort().join() === "made,recent,used");
+    check("admin: other websites cannot read it", !r.headers.get("access-control-allow-origin"));
+    check("admin: recent codes are locked", (await ask("export", { from: ago(90), to: ago(0), closed: true })).status === 403 && (await ask("export", { from: ago(90), to: ago(27.9), closed: true })).status === 403);
+    // Make three codes old enough, one with practice on separate days and one with a damaged item.
+    sql("--command", `UPDATE study_records SET created_at = '${ago(40)}' WHERE code IN ('BBBB-3333', 'CCCC-4444', 'DDDD-5555');
+      UPDATE study_records SET progress = '{"items":{"a":{"d":2},"b":{"d":1},"c":{"d":3},"d":"x","e":{}}}' WHERE code = 'BBBB-3333'`);
+    r = await ask("totals");
+    check("admin: one to four is hidden", (await ask("totals")).j.recent === (made - 3 < 5 ? null : made - 3), [made, r.j]);
+    const range = { from: ago(60), to: ago(30) };
+    for (const [name, body] of [["without confirming", range], ["backwards", { from: ago(30), to: ago(60), closed: true }], ["without dates", { closed: true }]]) check("admin: download refused " + name, (await ask("export", body)).status === 400);
+    r = await ask("export", { ...range, closed: true });
+    check("admin: download has the closed group only", r.j.rows.map(x => x.code).join() === "BBBB-3333,CCCC-4444,DDDD-5555", r.j);
+    check("admin: download is right and has no dates", JSON.stringify(r.j.rows[0]) === JSON.stringify({ code: "BBBB-3333", active_minutes: 1443, active_days: 3, items_right_on_2_days: 2 }), r.j.rows[0]);
+    const adm = await (await browser.newContext({ acceptDownloads: true, timezoneId: "America/New_York" })).newPage(); adm.on("pageerror", e => errors.push(e.message)); adm.on("console", m => { if (/Content Security/.test(m.text())) errors.push(m.text()); });
+    await adm.goto(API + "/admin"); await adm.fill("#key", "wrong"); await adm.click("#open"); await adm.waitForSelector("#msg.bad");
+    check("admin page: stays shut on a wrong key", await adm.isHidden("#in"));
+    await adm.fill("#key", KEY); await adm.click("#open"); await adm.waitForSelector("#in:not([hidden])");
+    check("admin page: shows the total", (await adm.textContent("#made")) === String(made));
+    check("admin page: no code on screen", !/[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/.test(await adm.innerText("body")));
+    if (process.env.SHOT) await adm.screenshot({ path: process.env.SHOT, fullPage: true });
+    await adm.fill("#from", ago(45).slice(0, 10)); await adm.fill("#to", ago(35).slice(0, 10)); await adm.check("#closed");
+    const [file] = await Promise.all([adm.waitForEvent("download"), adm.click("#get")]);
+    const csv = fs.readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+    check("admin page: the file is right", csv.length === 4 && csv[0] === "code,active_minutes,active_days,items_right_on_2_days" && csv[1] === "BBBB-3333,1443,3,2", csv);
+    check("admin page: no errors", errors.length === 0, errors);
   } catch (e) { fails.push("crash"); console.error(e, log.slice(-2000)); }
   finally { if (browser) await browser.close(); site.close(); server.kill(); }
   console.log(fails.length ? `${fails.length} of ${checks} checks failed` : `All ${checks} checks passed`);
