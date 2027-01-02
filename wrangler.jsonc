@@ -10,7 +10,11 @@
   "observability": { "enabled": false },
   // The only website whose pages may use this server.
   "vars": { "ALLOWED_ORIGIN": "https://molonych-source.github.io" },
-  "d1_databases": [{ "binding": "DB", "database_name": "steroid-pathway-study", "database_id": "d4f48a64-a2be-4ad7-bf14-e89ab5207cf7" }],
+  // Two separate databases, both restricted to the US: study participants, and people trying out the game.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "steroid-pathway-study", "database_id": "d4f48a64-a2be-4ad7-bf14-e89ab5207cf7" },
+    { "binding": "TESTER_DB", "database_name": "steroid-pathway-tester", "database_id": "be642338-69b5-4a55-a03b-ae0e6b294a0d" }
+  ],
   "ratelimits": [
     { "name": "CODE_LIMIT", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
     { "name": "NEW_LIMIT", "namespace_id": "7102", "simple": { "limit": 60, "period": 60 } }

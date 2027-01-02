@@ -12,5 +12,8 @@ States. The website stays on GitHub Pages. This file is public, like the rest of
 - **Publishing:** Cloudflare publishes `main` when files named in its build watch paths change. Do not merge server
   changes while a cohort is open.
 - **Tables:** `schema.sql`, applied by hand. It is safe to run again.
+- **Two databases:** `DB` holds study records. `TESTER_DB` holds the records of people trying out the game, through
+  `/tester_load` and `/tester_save`. Tester codes start with TEST, and each side refuses the other's codes. Both have the
+  tables in `schema.sql`.
 
-Test it on a private copy: `npm ci`, then `node tools/test_server.js` (needs Playwright's Chromium).
+Test it on a private copy: `npm ci`, then `node tools/test_server.js` and `node tools/test_tester.js` (needs Playwright's Chromium).

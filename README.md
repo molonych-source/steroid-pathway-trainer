@@ -21,6 +21,10 @@ participants get a random study code, and the page saves their progress and
 active time under it on the study server, at the address set by `STUDY_API` in
 `index.html`.
 
+People trying out the game open it with `?tester=1`. They get a code that starts
+with TEST and the same saving, in a separate database. Nothing they do reaches
+the study records.
+
 ## Source of truth
 
 This repository is the only copy. Edit `index.html` here, commit, and push to
@@ -33,6 +37,7 @@ it to GitHub Pages within a minute.
 - `tools/check_live.py`: check of the published site and its link to the study
   server.
 - `tools/test_server.js`: tests the study server and the game on a local copy.
+- `tools/test_tester.js`: tests that tester records and study records stay apart.
 - `googlea06cf89ef8c2e172.html`: proves site ownership to Google. Keep it.
 
 ## Sources

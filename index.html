@@ -87,6 +87,7 @@ a.helpLink:hover{background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
 .studyCodeIn{display:inline-flex;align-items:center;gap:6px}
 .studyIn{width:5.2em;text-align:center;font:600 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
 .note{background:var(--chip);border-left:3px solid var(--warn);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
+.studyPre{font:600 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
 /* Study box: set apart from the rest of the page so participants notice it and keep their code */
 .note.study{background:color-mix(in srgb,var(--accent) 10%,var(--panel));border:2px solid var(--accent);border-left-width:6px;padding:14px 16px;border-radius:12px;font-size:14px;box-shadow:0 2px 12px color-mix(in srgb,var(--accent) 18%,transparent)}
 .note.study>b:first-child{font-size:15px}
@@ -550,18 +551,33 @@ function setBest(id,pct){ if(!(id in S.best) || pct>S.best[id]) S.best[id]=pct; 
 // Active means the tab is visible and there was a click, key, scroll, touch or pointer move in the last 90 seconds.
 // Each browser counts its own seconds per day under a random device id and reports its running totals; the server keeps the largest
 // value per device and day. So a repeated or lost report cannot double-count, and two devices (or two tabs) add up.
-const STUDY_KEY=KEY+'.study', STUDY_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', STUDY_TICK=5, STUDY_IDLE=90000, STUDY_SYNC=60000;
-const STUDY_RE=/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, STUDY_DEV=/^[A-HJKMNP-Z2-9]{6}$/, STUDY_DAY=/^\d{4}-\d{2}-\d{2}$/;
+// People trying out the game open it with ?tester=1. They get the same saving, under a code that starts with TEST, in a separate
+// database and under separate local keys, so nothing they do reaches the study. w(a,b) picks the study or the tester wording.
+const STUDY_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', STUDY_TICK=5, STUDY_IDLE=90000, STUDY_SYNC=60000;
+const TESTER_RE=/^TEST-(?!TEST)[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, TESTER_TAB=KEY+'.testerTab';
+const STUDY_RE=/^(?!TEST)[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, STUDY_DEV=/^[A-HJKMNP-Z2-9]{6}$/, STUDY_DAY=/^\d{4}-\d{2}-\d{2}$/;
 const STUDY_API='https://steroid-pathway-trainer.pedsendo.workers.dev';   // the study server; it answers only pages on this site's own address
-const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',msg:'',busy:false,dirty:false,dirtyP:false,timer:null,
+const Study={tester:false,w(study,tester){return this.tester?tester:study;},
+  get key(){return KEY+this.w('.study','.tester');},
+  ok(code){return this.w(STUDY_RE,TESTER_RE).test(code);},
+  newCode(){let c; do c=this.rand(8); while(c.startsWith('TEST')); return this.w('','TEST-')+c.slice(0,4)+'-'+c.slice(4);},
+  // Which kind of record this page uses. The link decides. Without one, a tab already in use by a tester stays that way (so the help and
+  // privacy pages lead back), then a study code in this browser comes first, then a tester code.
+  pick(){const q=new URLSearchParams(location.search), has=t=>{this.tester=t; return !!this.read();}; let tab=false; try{tab=sessionStorage.getItem(TESTER_TAB)==='1';}catch(e){}
+    this.tester=q.has('study')?false:q.has('tester')?true:tab&&has(true)?true:has(false)?false:has(true);
+    return q.has('study')||q.has('tester');},
+  tab(){ try{ if(this.tester&&this.on) sessionStorage.setItem(TESTER_TAB,'1'); else sessionStorage.removeItem(TESTER_TAB); }catch(e){} },
+  alsoStudy(){ let o=null; try{o=JSON.parse(localStorage.getItem(KEY+'.study'));}catch(e){} return this.tester&&!!o&&STUDY_RE.test(o.code)
+    ?`<div class="sub" style="margin-top:6px"><b>This browser also has a study code.</b> Play here does not count toward the study. <a href="./?study=1">Go to the study</a></div>`:'';},
+  on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',msg:'',busy:false,dirty:false,dirtyP:false,timer:null,
   rand(n){const r=new Uint32Array(n); crypto.getRandomValues(r); let c=''; r.forEach(v=>{c+=STUDY_ABC[v%STUDY_ABC.length];}); return c;},
   days(d){const o={}; if(d&&typeof d==='object') Object.keys(d).forEach(k=>{if(STUDY_DAY.test(k)) o[k]=nat(d[k],86400);}); return o;},
   srv(s){const o={}; if(s&&typeof s==='object') Object.keys(s).forEach(k=>{if(STUDY_DEV.test(k)) o[k]=this.days(s[k]);}); return o;},
-  clean(raw){ if(!raw||typeof raw!=='object'||!STUDY_RE.test(raw.code)) return null;
+  clean(raw){ if(!raw||typeof raw!=='object'||!this.ok(raw.code)) return null;
     return {code:raw.code,dev:STUDY_DEV.test(raw.dev)?raw.dev:this.rand(6),since:nat(raw.since,1e15),days:this.days(raw.days),srv:this.srv(raw.srv)};},
-  read(){ if(!canPersist) return this.mem; let raw=null; try{raw=JSON.parse(localStorage.getItem(STUDY_KEY));}catch(e){} const o=this.clean(raw);
+  read(){ if(!canPersist) return this.mem; let raw=null; try{raw=JSON.parse(localStorage.getItem(this.key));}catch(e){} const o=this.clean(raw);
     if(o&&!(raw&&STUDY_DEV.test(raw.dev))) this.write(o); return o; },   // a record from before device ids gets one, once
-  write(o){ this.mem=o; if(!canPersist) return; try{localStorage.setItem(STUDY_KEY,JSON.stringify(o));}catch(e){} },
+  write(o){ this.mem=o; if(!canPersist) return; try{localStorage.setItem(this.key,JSON.stringify(o));}catch(e){} },
   // Seconds per day across every device: the server's figures for the other devices, and this browser's own count for itself.
   perDay(o){const t={}, add=(d)=>Object.keys(d).forEach(k=>{t[k]=(t[k]||0)+d[k];});
     Object.keys(o.srv).forEach(dv=>{ if(dv!==o.dev) add(o.srv[dv]); }); add(o.days); return t;},
@@ -570,18 +586,19 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
   // A study record has its own progress store in this browser, apart from guest progress: a new code starts blank,
   // and whatever someone else played on a shared computer never leaks into it.
   useStore(o){ KEYA=KEY+'.s.'+o.code; S=Object.assign(loadState(KEYA),prefsOf(S)); },
-  leave(){ try{localStorage.removeItem(STUDY_KEY);}catch(e){} this.mem=null; this.on=false; location.href=location.pathname; },
-  norm(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''); return v.length===8?v.slice(0,4)+'-'+v.slice(4):v;},
-  enroll(){ let o=this.read(); if(!o){ const c=this.rand(8); o={code:c.slice(0,4)+'-'+c.slice(4),dev:this.rand(6),since:Date.now(),days:{},srv:{}}; this.write(o); }
-    this.useStore(o); this.on=true; this.ask=false; this.swap=false; this.msg=''; this.dirty=this.dirtyP=true; return o; },
+  leave(){ try{localStorage.removeItem(this.key);}catch(e){} this.mem=null; this.on=false; this.tab(); location.href=location.pathname; },
+  norm(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(this.tester&&v.startsWith('TEST')) v=v.slice(4);
+    return v.length===8?this.w('','TEST-')+v.slice(0,4)+'-'+v.slice(4):v;},
+  enroll(){ let o=this.read(); if(!o){ o={code:this.newCode(),dev:this.rand(6),since:Date.now(),days:{},srv:{}}; this.write(o); }
+    this.useStore(o); this.on=true; this.tab(); this.ask=false; this.swap=false; this.msg=''; this.dirty=this.dirtyP=true; return o; },
   // Read, add, write on every tick, so two open tabs add to one total instead of overwriting each other.
   tick(){ if(!this.on||document.visibilityState!=='visible'||Date.now()-this.last>STUDY_IDLE) return; const o=this.read(); if(!o) return;
     const k=todayKey(); o.days[k]=Math.min(86400,(o.days[k]||0)+STUDY_TICK); this.write(o); this.dirty=true; this.show(o);},
   show(o){const m=$('studyMin'), d=$('studyDays'), s=$('studyStatus'); if(m) m.textContent=Math.floor(this.secs(o)/60); if(d) d.textContent=this.activeDays(o); if(s) s.textContent=this.statusText();},
-  statusText(){return {saving:'saving…',saved:'saved to your study record',offline:'offline: kept in this browser, will be sent when you are back online'}[this.status]||'';},
+  statusText(){return {saving:'saving…',saved:this.w('saved to your study record','saved under your tester code'),offline:'offline: kept in this browser, will be sent when you are back online'}[this.status]||'';},
   // The server calls. A plain request that carries the study code and nothing that identifies the player.
   rpc(fn,args,keepalive){
-    return fetch(STUDY_API+'/'+fn,{method:'POST',keepalive:!!keepalive,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
+    return fetch(STUDY_API+'/'+(this.tester?fn.replace('study','tester'):fn),{method:'POST',keepalive:!!keepalive,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)})
       .then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }); },
   // Take the server's answer: its seconds for every device, and for this device whichever count is larger.
   take(o,r){ if(!r||typeof r!=='object') return o; o.srv=this.srv(r.secs); const mine=o.srv[o.dev]||{};
@@ -602,35 +619,38 @@ const Study={on:false,ask:false,swap:false,mem:null,last:Date.now(),status:'',ms
     try{ const p=this.rpc('study_save',{p_code:o.code,p_device:o.dev,p_days:o.days,p_progress:null},true); if(p&&p.catch) p.catch(()=>{}); }catch(e){} },
   // "I already have a code": load that record into this browser. Seconds already counted here move with it.
   async join(v){ const code=this.norm(v), say=t=>{this.msg=t; const m=$('studyMsg'); if(m) m.textContent=t;};
-    if(!STUDY_RE.test(code)) return say('A study code is 8 letters and digits, like K7QM-3XPD.');
+    if(!this.tester&&code.startsWith('TEST')) return say('That is a tester code, not a study code. To use it, open the tester link.');
+    if(!this.ok(code)) return say(this.w('A study code is 8 letters and digits, like K7QM-3XPD.','After TEST, a tester code has 8 letters and digits, like TEST-K7QM-3XPD.'));
     const cur=this.read(); if(cur&&cur.code===code) { this.swap=false; this.msg=''; return home(); }
     if(this.busy) return say('One moment, still saving. Try again.'); this.busy=true; say('Looking up '+code+'…');
     try{ const r=await this.rpc('study_load',{p_code:code});
-      if(!r){ this.busy=false; return say('No study record for '+code+'. Check the code. If you only just got it, open the trainer once on the first device while online.'); }
+      if(!r){ this.busy=false; return say(this.w('No study record for ','No tester record for ')+code+'. Check the code.'+this.w('',' A study code works only with the study link.')+' If you only just got it, open the trainer once on the first device while online.'); }
       const o=this.take({code,dev:cur?cur.dev:this.rand(6),since:Date.now(),days:cur?cur.days:{},srv:{}},r); this.write(o);
       this.useStore(o); S=Object.assign(mergeState(S,r.progress),prefsOf(S)); saveLocal();
-      this.on=true; this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); this.sync(); }
-    catch(e){ this.busy=false; say('Could not reach the study server. Check your connection and try again.'); } },
+      this.on=true; this.tab(); this.ask=false; this.swap=false; this.msg=''; this.busy=false; this.dirty=this.dirtyP=true; home(); this.sync(); }
+    catch(e){ this.busy=false; say('Could not reach the '+this.w('study ','')+'server. Check your connection and try again.'); } },
   // The code is typed into two boxes of four, as it is printed: XXXX - XXXX.
-  joinForm(label){const box=id=>`<input class="studyIn" id="${id}" maxlength="4" size="4" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="${id==='studyInA'?'First':'Last'} four characters of your study code">`;
-    return `<span class="studyCodeIn">${box('studyInA')}<span aria-hidden="true">–</span>${box('studyInB')}</span> <button id="btnStudyJoin">${label}</button>`;},
+  joinForm(label){const box=id=>`<input class="studyIn" id="${id}" maxlength="4" size="4" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="${id==='studyInA'?'First':'Last'} four characters of your ${this.w('study code','tester code, after TEST')}">`;
+    return `<span class="studyCodeIn">${this.w('','<b class="studyPre">TEST</b><span aria-hidden="true">–</span>')}${box('studyInA')}<span aria-hidden="true">–</span>${box('studyInB')}</span> <button id="btnStudyJoin">${label}</button>`;},
   typed(){return (($('studyInA')||{}).value||'')+(($('studyInB')||{}).value||'');},
+  // TEST is already printed in front of a tester's boxes, so it is dropped when someone types or pastes it as well.
+  noPre(v){v=v.toUpperCase().replace(/[^A-Z0-9]/g,''); return this.tester&&v.startsWith('TEST')?v.slice(4):v;},
   // Typing: capitals only, jump to the second box after four characters, and a pasted whole code fills both boxes.
-  onInput(el){const a=$('studyInA'), b=$('studyInB'); if(!a||!b) return; const v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  onInput(el){const a=$('studyInA'), b=$('studyInB'); if(!a||!b) return; const v=this.noPre(el.value);
     if(el===a&&v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); b.focus(); return; }
     el.value=v.slice(0,4); if(el===a&&v.length===4) b.focus(); },
-  box(){ if(this.ask) return `<div class="note study" id="studyBox"><b>Research study</b><div class="studyChoice">`+
-      `<div class="studyOpt" id="studyOptNew"><div class="studyOptT">I am new to the study</div><div class="sub">Start here the first time. You get a new code and a blank record.</div><button class="primary" id="btnStudyNew">Get a new study code</button></div>`+
+  box(){ if(this.ask) return `<div class="note study" id="studyBox"><b>${this.w('Research study','Tester')}</b>${this.w('','<div class="sub">You are trying out the game. This is not the research study, and nothing here is added to it.</div>')}<div class="studyChoice">`+
+      `<div class="studyOpt" id="studyOptNew"><div class="studyOptT">${this.w('I am new to the study','I am a new tester')}</div><div class="sub">Start here the first time. You get a new code and a blank record.</div><button class="primary" id="btnStudyNew">Get a new ${this.w('study','tester')} code</button></div>`+
       `<div class="studyOr" aria-hidden="true">or</div>`+
-      `<div class="studyOpt" id="studyOptBack"><div class="studyOptT">I already have a study code</div><div class="sub">Enter it to pick up where you left off, on any device.</div>${this.joinForm('Continue with my code')}<div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div></div>`+
-      `</div><div class="sub">No account, name or email is needed. The code is the only key to your study record.</div></div>`;
+      `<div class="studyOpt" id="studyOptBack"><div class="studyOptT">I already have a ${this.w('study','tester')} code</div><div class="sub">Enter it to pick up where you left off, on any device.</div>${this.joinForm('Continue with my code')}<div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div></div>`+
+      `</div><div class="sub">No account, name or email is needed. The code is the only key to your ${this.w('study record','progress')}.</div>${this.alsoStudy()}</div>`;
     const o=this.on?this.read():null; if(!o) return '';
-    return `<div class="note study" id="studyBox"><b>Research study</b> · code <b id="studyCode" class="studyCodeBig">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
-      `<div class="studyPhoto" role="note"><span aria-hidden="true">📸</span> <b>Take a picture of this code with your phone now.</b></div><div class="sub">It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code. No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
+    return `<div class="note study" id="studyBox"><b>${this.w('Research study','Tester')}</b> · code <b id="studyCode" class="studyCodeBig">${o.code}</b> · <b id="studyMin">${Math.floor(this.secs(o)/60)}</b> active minutes · <b id="studyDays">${this.activeDays(o)}</b> active days <button class="ghost" id="btnStudyCopy">Copy</button> <span class="sub" id="studyStatus">${this.statusText()}</span>`+
+      `<div class="studyPhoto" role="note"><span aria-hidden="true">📸</span> <b>Take a picture of this code with your phone now.</b></div><div class="sub">${this.w('It is the only key to your study record, and nobody can look it up for you. Enter it in the surveys. To pick up where you left off on another device or browser, open the study link there and enter this code.','It is the only way back to your progress. To pick up where you left off on another device or browser, open the tester link there and enter this code. You are not in the research study, so do not enter this code in a survey.')} No name or email is attached to it.${canPersist?'':' This browser is blocking storage, so it will forget the code when the page closes: write the code down, or use a normal, not private, window.'}</div>`+
       (this.swap?`<div style="margin-top:8px">Code from your other device: ${this.joinForm('Use this code')} <button class="ghost" id="btnStudySwapNo">Cancel</button></div><div class="sub" id="studyMsg" role="status">${esc(this.msg)}</div>`
-                :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">Leave the study on this browser</button></div>`)+`</div>`;},
+                :`<div style="margin-top:6px"><button class="ghost" id="btnStudySwap">I already have a different code</button> <button class="ghost" id="btnStudyLeave">${this.w('Leave the study on this browser','Stop testing on this browser')}</button></div>`)+this.alsoStudy()+`</div>`;},
   // Called once the whole script has loaded.
-  start(){ try{ const o=this.read(), want=new URLSearchParams(location.search).has('study'); this.on=!!o; this.ask=!o&&want; if(o) this.useStore(o); }catch(e){}
+  start(){ try{ const want=this.pick(), o=this.read(); this.on=!!o; this.ask=!o&&want; if(o) this.useStore(o); this.tab(); }catch(e){}
     if(this.on){ this.dirty=this.dirtyP=true; this.sync(); } if(this.on||this.ask){ home(); }
     setInterval(()=>this.tick(),STUDY_TICK*1000); setInterval(()=>{ if(this.dirty) this.sync(); },STUDY_SYNC);
     addEventListener('online',()=>{ if(this.on&&this.dirty) this.sync(); }); }
@@ -655,7 +675,7 @@ const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 /* ================= FEEDBACK EFFECTS =================
    Presentation only: never changes questions, answers or scoring. The sound setting lives in its own
    localStorage key on this browser and is never part of progress, account or study data. */
-const APP_VERSION='2026.12.30-cf1';
+const APP_VERSION='2027.01.01-tester1';
 const FX={key:KEY+'.sound', on:false, ctx:null, bus:null, streak:0,
   init(){ try{this.on=localStorage.getItem(this.key)==='1';}catch(e){} this.btn(); const v=$('appVer'); if(v) v.textContent='Version '+APP_VERSION;
     const view=$('view'); if(view&&window.MutationObserver) new MutationObserver(()=>this.chip()).observe(view,{childList:true}); },
@@ -880,7 +900,8 @@ function renderHeader(){const el=$('stats'); if(!el) return; const weak=Object.k
   document.documentElement.dataset.theme=S.theme==='light'?'light':'dark'; const b=$('btnTheme'); if(b) b.textContent=S.theme==='light'?'Dark theme':'Light theme';}
 // Footer storage note: in the research study, describe the study record instead.
 function footStudy(){const b=$('footStore'); if(!b||!(Study.on||Study.ask)) return;
-  b.textContent='In the research study you do not sign in. Your game progress and the minutes you actively use the site each day are saved only under your anonymous study code, with no name, email address or account attached.';}
+  b.textContent=Study.tester?'As a tester you do not sign in. Your game progress and the minutes you actively use the site each day are saved only under your tester code, with no name, email address or account attached, and are kept apart from the research study.'
+   :'In the research study you do not sign in. Your game progress and the minutes you actively use the site each day are saved only under your anonymous study code, with no name, email address or account attached.';}
 function home(){
   G=null; renderHeader(); footStudy();
   const weak=Object.keys(S.items).filter(isWeak);
@@ -1100,7 +1121,7 @@ document.addEventListener('keydown',ev=>{ const t=ev.target; if(!t.classList||!t
 document.addEventListener('input',ev=>{ const t=ev.target; if(t.classList&&t.classList.contains('studyIn')) Study.onInput(t); });
 // The boxes hold four characters each, so the browser would cut a pasted code short: take the paste ourselves and spread it over both.
 document.addEventListener('paste',ev=>{ const t=ev.target, a=$('studyInA'), b=$('studyInB'); if(!t.classList||!t.classList.contains('studyIn')||!a||!b) return;
-  const v=((ev.clipboardData||window.clipboardData).getData('text')||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(!v) return; ev.preventDefault();
+  const v=Study.noPre((ev.clipboardData||window.clipboardData).getData('text')||''); if(!v) return; ev.preventDefault();
   if(t===a||v.length>4){ a.value=v.slice(0,4); b.value=v.slice(4,8); (v.length>4?b:a).focus(); } else b.value=v.slice(0,4); });
 
 /* ================= EVENTS ================= */
@@ -1119,7 +1140,7 @@ document.addEventListener('click',ev=>{
   if(q('#btnStudyNew')){ Study.enroll(); home(); Study.sync(); return; }
   if(q('#btnStudyJoin')){ Study.join(Study.typed()); return; }
   if(q('#btnStudySwap')){ Study.swap=true; Study.msg=''; home(); const f=$('studyInA'); if(f) f.focus(); return; }
-  if(q('#btnStudyLeave')){ if(confirm('Leave the study on this browser? Your study record stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
+  if(q('#btnStudyLeave')){ if(confirm(Study.w('Leave the study on this browser? Your study record','Stop testing on this browser? Your progress')+' stays saved under your code, and you can come back by entering the code again. Make sure you have the code.')) Study.leave(); return; }
   if(q('#btnStudySwapNo')){ Study.swap=false; Study.msg=''; return home(); }
   if(q('#btnReset')){ if(confirm('Erase all saved progress for this trainer?')){S={items:{},best:{},pts:{},names:S.names,theme:S.theme,themeSet:S.themeSet,days:{},resetAt:Date.now()}; save(); home();} return; }
   const lv=q('[data-lvl]'); if(lv) return startBuild(LEVELS.find(l=>l.id===lv.dataset.lvl));
