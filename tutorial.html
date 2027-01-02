@@ -116,6 +116,7 @@
   <li><b>Enzyme labels</b>: the button under any map switches between gene symbols (CYP21A2) and enzyme names (21-hydroxylase). Typed answers accept either.</li>
   <li><b>Reset progress</b>: at the bottom of the home screen. It clears your scores and weak spots.</li>
   <li><b>Saving</b>: progress stays in the browser you are using. There are no accounts, so it does not carry over to another device. See the <a href="privacy.html">privacy page</a> for what is stored.</li>
+  <li><b>Testers</b>: if someone sent you a tester link, you get a code that starts with TEST. It saves your progress, and entering it on another device through the same link brings it back. Testing is separate from the research study.</li>
   <li><b>Research study participants</b>: you do not need an account. Your study code saves your progress, and entering the same code on another device brings it back. Your code is shown in the Research study box at the top of the home screen.</li>
 </ul>
 
@@ -131,8 +132,9 @@
 
 <p style="margin-top:24px"><a class="btn" href="./" id="lnkTrainer">Open the trainer</a></p>
 <script>
-// A study participant who came from the study page goes back to the trainer in study mode.
-try{ if(localStorage.getItem('steroidPathwayTrainer.v1.study')) document.getElementById('lnkTrainer').href='./?study=1'; }catch(e){}
+// Someone testing the game in this tab goes back to testing. A study participant who came from the study page goes back to the trainer in study mode.
+try{ if(sessionStorage.getItem('steroidPathwayTrainer.v1.testerTab')==='1') document.getElementById('lnkTrainer').href='./?tester=1';
+  else if(localStorage.getItem('steroidPathwayTrainer.v1.study')) document.getElementById('lnkTrainer').href='./?study=1'; }catch(e){}
 </script>
 </body>
 </html>
